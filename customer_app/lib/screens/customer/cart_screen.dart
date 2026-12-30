@@ -11,6 +11,7 @@ import '../../providers/locale_provider.dart';
 import '../../services/feature_services.dart';
 import '../../services/order_service.dart';
 import '../../widgets/common/dish_image.dart';
+import '../../widgets/common/order_pathway_stepper.dart';
 import '../../widgets/common/state_views.dart';
 
 /// Cart screen with live stock sync, item-level notes, order type, voucher apply/remove, and budget check.
@@ -162,6 +163,8 @@ class _CartScreenState extends State<CartScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: <Widget>[
+                const OrderPathwayStepper(currentStep: 0),
+                const SizedBox(height: 12),
                 // Order Type Selector
                 Card(
                   child: Padding(

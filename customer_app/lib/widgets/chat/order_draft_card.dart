@@ -13,12 +13,14 @@ class OrderDraftCard extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     required this.onSelectAlternative,
+    this.onAddToCart,
   });
 
   final OrderDraft draft;
   final bool confirming;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+  final VoidCallback? onAddToCart;
   final ValueChanged<DraftAlternative> onSelectAlternative;
 
   @override
@@ -237,6 +239,17 @@ class OrderDraftCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (onAddToCart != null && draft.items.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: confirming ? null : onAddToCart,
+                  icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                  label: const Text('Add Items to Cart'),
+                ),
+              ),
+            ],
           ],
         ),
       ),

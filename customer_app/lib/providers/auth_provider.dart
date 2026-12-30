@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/network/dio_client.dart';
@@ -32,9 +33,16 @@ class AuthProvider extends ChangeNotifier {
     }
     try {
       _user = await _authService.fetchCurrentUser();
+    } on DioException catch (err) {
+      // Only clear saved credentials when the server explicitly rejects the token (401/403).
+      // Transient offline/network timeouts keep the user's session intact.
+      final code = err.response?.statusCode;
+      if (code == 401 || code == 403) {
+        await _authService.logout();
+        _user = null;
+      }
     } catch (_) {
-      await _authService.logout();
-      _user = null;
+      // Keep token on unknown transient errors
     } finally {
       _initialized = true;
       notifyListeners();

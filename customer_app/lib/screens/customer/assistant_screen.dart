@@ -9,10 +9,12 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/agent_message.dart';
+import '../../models/menu_item.dart';
 import '../../models/order_draft.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/menu_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../services/agent_service.dart';
 import '../../widgets/chat/order_draft_card.dart';
@@ -110,7 +112,6 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
 
   Future<void> _toggleVoice() async {
     final localeProv = context.read<LocaleProvider>();
-    final s = localeProv.strings;
 
     if (_listening) {
       await _speech.stop();
@@ -128,7 +129,8 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
               _micPulse.stop();
               setState(() {
                 _listening = false;
-                _voiceNotice = 'Voice recognition error: ${err.errorMsg}. You can type instead.';
+                _voiceNotice =
+                    'Voice error (${err.errorMsg}). Check Microphone permission in Android Settings > Apps > Orderyar.';
               });
             }
           },
@@ -139,13 +141,22 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
             }
           },
         );
-      } catch (_) {
+      } catch (err) {
         _speechReady = false;
+        if (mounted) {
+          setState(() => _voiceNotice = 'Voice service unavailable on this device. You can type instead.');
+        }
+        return;
       }
     }
 
     if (!_speechReady) {
-      if (mounted) setState(() => _voiceNotice = s.voiceUnavailable);
+      if (mounted) {
+        setState(() {
+          _voiceNotice =
+              'Microphone / Google Speech Recognition unavailable. Enable Microphone permission & Google app, or type instead.';
+        });
+      }
       return;
     }
 
@@ -180,22 +191,34 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
     });
     _micPulse.repeat(reverse: true);
 
-    await _speech.listen(
-      listenOptions: SpeechListenOptions(
-        partialResults: true,
-        localeId: chosenLocaleId,
-      ),
-      onResult: (result) {
-        if (!mounted) return;
-        // Put recognized speech into the EDITABLE text box; NEVER auto-send or auto-confirm!
+    try {
+      await _speech.listen(
+        listenOptions: SpeechListenOptions(
+          partialResults: true,
+          cancelOnError: false,
+          listenMode: ListenMode.confirmation,
+          localeId: chosenLocaleId,
+        ),
+        onResult: (result) {
+          if (!mounted) return;
+          // Put recognized speech into the EDITABLE text box; NEVER auto-send or auto-confirm!
+          setState(() {
+            _inputCtrl.text = result.recognizedWords;
+            _inputCtrl.selection = TextSelection.fromPosition(
+              TextPosition(offset: _inputCtrl.text.length),
+            );
+          });
+        },
+      );
+    } catch (_) {
+      _micPulse.stop();
+      if (mounted) {
         setState(() {
-          _inputCtrl.text = result.recognizedWords;
-          _inputCtrl.selection = TextSelection.fromPosition(
-            TextPosition(offset: _inputCtrl.text.length),
-          );
+          _listening = false;
+          _voiceNotice = 'Could not start listening. Please check Microphone permission and try again.';
         });
-      },
-    );
+      }
+    }
   }
 
   Future<void> _startNewChat() async {
@@ -334,6 +357,68 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
     }
   }
 
+  /// Strip raw markdown asterisks, backticks, and any leaked tool/function names.
+  String _cleanAiText(String raw) {
+    var cleaned = raw;
+    cleaned = cleaned.replaceAll(
+      RegExp(
+        r'\b(get_menu|check_stock|calculate_bill|getBill|create_order|get_order_status|get_available_vouchers|get_sales_report|update_order_status)\s*\([^)]*\)',
+        caseSensitive: false,
+      ),
+      '',
+    );
+    cleaned = cleaned.replaceAll('**', '');
+    cleaned = cleaned.replaceAll('`', '');
+    cleaned = cleaned.replaceAll(RegExp(r'^\s*#{1,6}\s*', multiLine: true), '');
+    cleaned = cleaned.replaceAll(RegExp(r'^\s*\*\s+', multiLine: true), '• ');
+    cleaned = cleaned.replaceAll('*', '');
+    cleaned = cleaned.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return cleaned.trim();
+  }
+
+  void _addDraftToCart() {
+    final draft = _activeDraft;
+    if (draft == null || draft.items.isEmpty) return;
+    final cart = context.read<CartProvider>();
+    final menuItems = context.read<MenuProvider>().items;
+    cart.setOrderType(draft.orderType);
+    if (draft.orderNotes != null && draft.orderNotes!.trim().isNotEmpty) {
+      cart.setOrderNotes(draft.orderNotes!.trim());
+    }
+    int addedCount = 0;
+    for (final line in draft.items) {
+      final matched = menuItems.where((m) => m.id == line.menuItemId).toList();
+      final item = matched.isNotEmpty
+          ? matched.first
+          : MenuItem(
+              id: line.menuItemId,
+              name: line.name,
+              slug: line.menuItemId,
+              description: '',
+              categoryId: '',
+              price: line.unitPrice,
+              currency: 'PKR',
+              isAvailable: line.isAvailable,
+              imageUrl: '',
+              stockQuantity: line.availableStock,
+            );
+      cart.addItem(item, quantity: line.quantity, notes: line.notes);
+      addedCount += line.quantity;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Added $addedCount item(s) to your cart.'),
+          action: SnackBarAction(
+            label: 'Open Cart',
+            textColor: AppTheme.goldAccent,
+            onPressed: () => context.push('/cart'),
+          ),
+        ),
+      );
+  }
+
   Future<void> _cancelDraft() async {
     try {
       await context.read<AgentService>().discardDraft(_sessionId);
@@ -451,41 +536,34 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                         crossAxisAlignment:
                             msg.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                         children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                            decoration: BoxDecoration(
-                              color: msg.isUser ? AppTheme.saffron : Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              border: msg.isUser ? null : Border.all(color: AppTheme.sandBorder),
-                            ),
-                            child: Text(
-                              msg.text,
-                              style: TextStyle(
-                                color: msg.isUser ? Colors.white : AppTheme.espresso,
-                                fontSize: 13.5,
-                                height: 1.4,
-                              ),
-                            ),
+                          Builder(
+                            builder: (ctx) {
+                              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                              final displayText = msg.isUser ? msg.text : _cleanAiText(msg.text);
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                decoration: BoxDecoration(
+                                  color: msg.isUser
+                                      ? AppTheme.saffron
+                                      : (isDark ? AppTheme.darkSurface : Colors.white),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: msg.isUser
+                                      ? null
+                                      : Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
+                                ),
+                                child: Text(
+                                  displayText,
+                                  style: TextStyle(
+                                    color: msg.isUser
+                                        ? Colors.white
+                                        : (isDark ? AppTheme.darkText : AppTheme.espresso),
+                                    fontSize: 13.5,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          if (msg.toolsUsed.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Wrap(
-                                spacing: 6,
-                                children: msg.toolsUsed
-                                    .map(
-                                      (t) => Text(
-                                        '$t()',
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppTheme.muted,
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ),
                         ],
                       ),
                     ),
@@ -521,6 +599,7 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                       confirming: _confirming,
                       onConfirm: _confirmDraft,
                       onCancel: _cancelDraft,
+                      onAddToCart: _addDraftToCart,
                       onSelectAlternative: (alt) => _send('Please swap in ${alt.name} instead.'),
                     ),
                   ),
@@ -553,9 +632,17 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
           SafeArea(
             child: Container(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: AppTheme.sandBorder)),
+              decoration: BoxDecoration(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppTheme.darkSurface
+                    : Colors.white,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppTheme.darkBorder
+                        : AppTheme.sandBorder,
+                  ),
+                ),
               ),
               child: Row(
                 children: <Widget>[

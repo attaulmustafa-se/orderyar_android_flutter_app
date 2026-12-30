@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # JWT
     jwt_secret_key: str = "dev-only-insecure-secret-key-change-in-env-32bytes"
     jwt_algorithm: str = "HS256"
-    jwt_expire_minutes: int = 60
+    jwt_expire_minutes: int = 10080  # 7 days for smooth mobile session persistence
 
     # Google Gemini API
     gemini_api_key: str = ""

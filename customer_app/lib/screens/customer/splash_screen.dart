@@ -4,8 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../providers/auth_provider.dart';
 
 /// Branded Splash Screen with multi-stage animations introducing Orderyar
 /// before transitioning cleanly into the onboarding flow.
@@ -118,9 +121,32 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
     _introController.forward();
 
-    _navTimer = Timer(const Duration(milliseconds: 2400), () {
+    _navTimer = Timer(const Duration(milliseconds: 2200), _navigateNext);
+  }
+
+  Future<void> _navigateNext() async {
+    if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    // Wait briefly if session restoration is still completing on slow mobile data
+    int waited = 0;
+    while (!auth.initialized && waited < 4000) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      waited += 100;
+      if (!mounted) return;
+    }
+    if (auth.isAuthenticated) {
+      context.go('/');
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final seenOnboarding = prefs.getBool('orderyar_seen_onboarding') ?? false;
+    if (!mounted) return;
+    if (seenOnboarding) {
+      context.go('/login');
+    } else {
+      await prefs.setBool('orderyar_seen_onboarding', true);
       if (mounted) context.go('/onboarding');
-    });
+    }
   }
 
   @override

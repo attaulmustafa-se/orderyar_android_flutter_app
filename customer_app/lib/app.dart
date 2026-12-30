@@ -11,6 +11,7 @@ import 'providers/cart_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/menu_provider.dart';
 import 'providers/orders_provider.dart';
+import 'providers/theme_provider.dart';
 import 'routing/app_router.dart';
 import 'services/agent_service.dart';
 import 'services/api_service.dart';
@@ -41,6 +42,7 @@ class _OrderyarAppState extends State<OrderyarApp> {
   late final CartProvider _cartProvider;
   late final OrdersProvider _ordersProvider;
   late final LocaleProvider _localeProvider;
+  late final ThemeProvider _themeProvider;
   late final GoRouter _router;
 
   @override
@@ -64,10 +66,12 @@ class _OrderyarAppState extends State<OrderyarApp> {
     _cartProvider = CartProvider();
     _ordersProvider = OrdersProvider(_orderService);
     _localeProvider = LocaleProvider(_dioClient);
+    _themeProvider = ThemeProvider();
     _router = createAppRouter(_authProvider);
     _authProvider.restoreSession();
     _cartProvider.restoreCart();
     _localeProvider.restore();
+    _themeProvider.restore();
   }
 
   @override
@@ -87,14 +91,17 @@ class _OrderyarAppState extends State<OrderyarApp> {
         ChangeNotifierProvider<CartProvider>.value(value: _cartProvider),
         ChangeNotifierProvider<OrdersProvider>.value(value: _ordersProvider),
         ChangeNotifierProvider<LocaleProvider>.value(value: _localeProvider),
+        ChangeNotifierProvider<ThemeProvider>.value(value: _themeProvider),
         ChangeNotifierProvider<MenuProvider>(create: (_) => MenuProvider(_menuService)),
       ],
-      child: Consumer<LocaleProvider>(
-        builder: (context, localeProvider, _) {
+      child: Consumer2<LocaleProvider, ThemeProvider>(
+        builder: (context, localeProvider, themeProvider, _) {
           return MaterialApp.router(
             title: AppConfig.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeProvider.themeMode,
             locale: localeProvider.flutterLocale,
             supportedLocales: const <Locale>[Locale('en'), Locale('ur')],
             localizationsDelegates: const <LocalizationsDelegate<dynamic>>[

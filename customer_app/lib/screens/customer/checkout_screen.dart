@@ -10,6 +10,7 @@ import '../../providers/cart_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../services/order_service.dart';
+import '../../widgets/common/order_pathway_stepper.dart';
 import '../../widgets/common/state_views.dart';
 
 /// Checkout screen preserving item notes, order notes, order type, QR table binding, and vouchers.
@@ -22,18 +23,28 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _notesCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _tableCtrl = TextEditingController();
   String _payment = 'Cash_On_Pickup';
   bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
-    _notesCtrl.text = context.read<CartProvider>().orderNotes;
+    final cart = context.read<CartProvider>();
+    final user = context.read<AuthProvider>().user;
+    _notesCtrl.text = cart.orderNotes;
+    _tableCtrl.text = cart.tableNumber ?? '';
+    _phoneCtrl.text = user?.phone ?? '';
   }
 
   @override
   void dispose() {
     _notesCtrl.dispose();
+    _addressCtrl.dispose();
+    _phoneCtrl.dispose();
+    _tableCtrl.dispose();
     super.dispose();
   }
 
@@ -60,14 +71,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     setState(() => _submitting = true);
     try {
+      final extraParts = <String>[];
+      if (cart.orderType == 'delivery' && _addressCtrl.text.trim().isNotEmpty) {
+        extraParts.add('Delivery Address: ${_addressCtrl.text.trim()}');
+      }
+      if (_phoneCtrl.text.trim().isNotEmpty) {
+        extraParts.add('Phone: ${_phoneCtrl.text.trim()}');
+      }
+      if (_notesCtrl.text.trim().isNotEmpty) {
+        extraParts.add(_notesCtrl.text.trim());
+      }
+      final combinedNotes = extraParts.join(' | ');
+      final tableValue = cart.orderType == 'dine_in'
+          ? (_tableCtrl.text.trim().isNotEmpty ? _tableCtrl.text.trim() : cart.tableNumber)
+          : null;
+
       final order = await context.read<OrderService>().createOrder(
             items: cart.items,
             paymentStatus: _payment,
             orderType: cart.orderType,
-            tableNumber: cart.tableNumber,
+            tableNumber: tableValue,
             qrToken: cart.qrToken,
             voucherCode: cart.appliedVoucher?.code,
-            notes: _notesCtrl.text.trim(),
+            notes: combinedNotes,
           );
       cart.clear();
       if (mounted) {
@@ -110,6 +136,84 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          OrderPathwayStepper(
+            currentStep: _addressCtrl.text.trim().isNotEmpty || cart.orderType != 'delivery' ? 3 : 2,
+          ),
+          const SizedBox(height: 12),
+          // Prominent Order Type selector (Dine-in / Takeaway / Delivery)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(s.orderType, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 8),
+                  SegmentedButton<String>(
+                    segments: <ButtonSegment<String>>[
+                      ButtonSegment<String>(
+                        value: 'dine_in',
+                        icon: const Icon(Icons.table_restaurant_rounded, size: 16),
+                        label: Text(s.dineIn),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'takeaway',
+                        icon: const Icon(Icons.shopping_bag_outlined, size: 16),
+                        label: Text(s.takeaway),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'delivery',
+                        icon: const Icon(Icons.delivery_dining_rounded, size: 16),
+                        label: Text(s.delivery),
+                      ),
+                    ],
+                    selected: <String>{cart.orderType},
+                    onSelectionChanged: (sel) {
+                      if (sel.isNotEmpty) {
+                        cart.setOrderType(sel.first);
+                        setState(() {});
+                      }
+                    },
+                  ),
+                  if (cart.orderType == 'dine_in') ...<Widget>[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _tableCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Table Number (optional)',
+                        hintText: 'e.g. 4 or A2',
+                        prefixIcon: Icon(Icons.tag_rounded, size: 18),
+                      ),
+                    ),
+                  ],
+                  if (cart.orderType == 'delivery') ...<Widget>[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _addressCtrl,
+                      maxLines: 2,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Delivery Address',
+                        hintText: 'House / Street / Sector (e.g. F-10/3, Islamabad)',
+                        prefixIcon: Icon(Icons.location_on_outlined, size: 18),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Contact Phone',
+                      hintText: '+92 3XX XXXXXXX',
+                      prefixIcon: Icon(Icons.phone_outlined, size: 18),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),

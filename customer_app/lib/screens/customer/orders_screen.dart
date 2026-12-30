@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -11,9 +12,12 @@ import '../../core/utils/formatters.dart';
 import '../../models/order.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/menu_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../services/feature_services.dart';
 import '../../services/order_service.dart';
+import '../../widgets/common/dish_image.dart';
+import '../../widgets/common/order_pathway_stepper.dart';
 import '../../widgets/common/state_views.dart';
 
 const List<String> _cancelReasons = <String>[
@@ -43,6 +47,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.read<AuthProvider>().isAuthenticated) {
         context.read<OrdersProvider>().loadOrders();
+      }
+      final menu = context.read<MenuProvider>();
+      if (menu.items.isEmpty && !menu.loading) {
+        menu.loadMenu();
       }
       _poller = Timer.periodic(const Duration(seconds: 8), (_) {
         if (!mounted) return;
@@ -75,6 +83,158 @@ class _OrdersScreenState extends State<OrdersScreen> {
         SnackBar(content: Text(DioClient.extractErrorMessage(err))),
       );
     }
+  }
+
+  void _showReceipt(OrderModel order) {
+    final buffer = StringBuffer()
+      ..writeln('ORDERYAR BISTRO — OFFICIAL RECEIPT')
+      ..writeln('Order #: ${order.orderNumber}')
+      ..writeln('Status: ${order.status}')
+      ..writeln('Type: ${order.orderType.replaceAll('_', ' ').toUpperCase()}${order.tableNumber != null ? ' (Table ${order.tableNumber})' : ''}')
+      ..writeln('Payment: ${order.paymentStatus.replaceAll('_', ' ')}')
+      ..writeln('--------------------------------');
+    for (final item in order.items) {
+      buffer.writeln('${item.quantity}x ${item.name} — ${AppFormatters.formatPkr(item.lineTotal)}');
+      if (item.notes != null && item.notes!.isNotEmpty) {
+        buffer.writeln('   Note: ${item.notes}');
+      }
+    }
+    buffer.writeln('--------------------------------');
+    buffer.writeln('Subtotal: ${AppFormatters.formatPkr(order.subtotal)}');
+    if (order.deliveryFee > 0) {
+      buffer.writeln('Delivery Fee: ${AppFormatters.formatPkr(order.deliveryFee)}');
+    }
+    if (order.discountAmount > 0) {
+      buffer.writeln('Discount (${order.voucherCode ?? ''}): -${AppFormatters.formatPkr(order.discountAmount)}');
+    }
+    buffer.writeln('TOTAL: ${AppFormatters.formatPkr(order.total)}');
+    final receiptText = buffer.toString();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'ORDERYAR DIGITAL RECEIPT',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: AppTheme.saffron),
+                      ),
+                      Text('Orderyar Bistro — Islamabad', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  OrderStatusBadge(status: order.status),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '${order.orderNumber} · ${order.orderType.replaceAll('_', ' ').toUpperCase()}${order.tableNumber != null ? ' · Table ${order.tableNumber}' : ''}',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.muted),
+              ),
+              const Divider(height: 20),
+              ...order.items.map(
+                (i) {
+                  final matched = context.read<MenuProvider>().items.where((m) => m.id == i.menuItemId).toList();
+                  final imgUrl = matched.isNotEmpty ? matched.first.imageUrl : '';
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: <Widget>[
+                        DishImage(
+                          url: imgUrl,
+                          height: 40,
+                          width: 40,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text('${i.quantity} × ${i.name}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                              if (i.notes != null && i.notes!.isNotEmpty)
+                                Text('Note: ${i.notes}', style: const TextStyle(fontSize: 11, color: AppTheme.saffronDark)),
+                            ],
+                          ),
+                        ),
+                        Text(AppFormatters.formatPkr(i.lineTotal), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  const Text('Subtotal', style: TextStyle(color: AppTheme.muted)),
+                  Text(AppFormatters.formatPkr(order.subtotal)),
+                ],
+              ),
+              if (order.deliveryFee > 0)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    const Text('Delivery Fee', style: TextStyle(color: AppTheme.muted)),
+                    Text(AppFormatters.formatPkr(order.deliveryFee)),
+                  ],
+                ),
+              if (order.discountAmount > 0)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    Text('Discount (${order.voucherCode ?? ''})', style: const TextStyle(color: AppTheme.herb)),
+                    Text('-${AppFormatters.formatPkr(order.discountAmount)}', style: const TextStyle(color: AppTheme.herb, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  const Text('Total Paid / Due', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text(AppFormatters.formatPkr(order.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppTheme.saffron)),
+                ],
+              ),
+              if (order.notes != null && order.notes!.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                Text('Notes: ${order.notes}', style: const TextStyle(fontSize: 11.5, color: AppTheme.muted)),
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: receiptText));
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Receipt copied to clipboard.')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 17),
+                  label: const Text('Copy Receipt'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _requestCancellation(OrderModel order) async {
@@ -175,6 +335,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
       ),
       body: Column(
         children: <Widget>[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: OrderPathwayStepper(currentStep: 4),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Row(
@@ -310,6 +474,68 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                           ),
                                         ],
                                         const Divider(height: 20),
+                                        if (order.items.isNotEmpty) ...<Widget>[
+                                          SizedBox(
+                                            height: 50,
+                                            child: ListView.separated(
+                                              scrollDirection: Axis.horizontal,
+                                              itemCount: order.items.length,
+                                              separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                              itemBuilder: (_, itemIdx) {
+                                                final line = order.items[itemIdx];
+                                                final matched = context
+                                                    .watch<MenuProvider>()
+                                                    .items
+                                                    .where((m) => m.id == line.menuItemId)
+                                                    .toList();
+                                                final imgUrl = matched.isNotEmpty ? matched.first.imageUrl : '';
+                                                return Container(
+                                                  padding: const EdgeInsets.only(right: 10),
+                                                  decoration: BoxDecoration(
+                                                    color: Theme.of(context).brightness == Brightness.dark
+                                                        ? AppTheme.darkBg
+                                                        : AppTheme.cream,
+                                                    borderRadius: BorderRadius.circular(12),
+                                                    border: Border.all(
+                                                      color: Theme.of(context).brightness == Brightness.dark
+                                                          ? AppTheme.darkBorder
+                                                          : AppTheme.sandBorder,
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: <Widget>[
+                                                      DishImage(
+                                                        url: imgUrl,
+                                                        height: 48,
+                                                        width: 48,
+                                                        borderRadius: BorderRadius.circular(11),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Column(
+                                                        mainAxisAlignment: MainAxisAlignment.center,
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: <Widget>[
+                                                          Text(
+                                                            '${line.quantity}× ${line.name}',
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
+                                                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                                                          ),
+                                                          Text(
+                                                            AppFormatters.formatPkr(line.lineTotal),
+                                                            style: const TextStyle(fontSize: 10.5, color: AppTheme.muted),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
+                                        ],
                                         Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: <Widget>[
@@ -320,18 +546,26 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                             Text(AppFormatters.formatPkr(order.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                                           ],
                                         ),
-                                        if (order.canRequestCancellation) ...<Widget>[
-                                          const SizedBox(height: 10),
-                                          Align(
-                                            alignment: AlignmentDirectional.centerEnd,
-                                            child: TextButton.icon(
-                                              style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-                                              onPressed: () => _requestCancellation(order),
-                                              icon: const Icon(Icons.cancel_outlined, size: 16),
-                                              label: Text(s.requestCancel, style: const TextStyle(fontSize: 12)),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.end,
+                                          children: <Widget>[
+                                            TextButton.icon(
+                                              onPressed: () => _showReceipt(order),
+                                              icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                                              label: Text(
+                                                order.status == 'Completed' ? 'View Receipt' : 'Order Receipt',
+                                                style: const TextStyle(fontSize: 12),
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                            if (order.canRequestCancellation)
+                                              TextButton.icon(
+                                                style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+                                                onPressed: () => _requestCancellation(order),
+                                                icon: const Icon(Icons.cancel_outlined, size: 16),
+                                                label: Text(s.requestCancel, style: const TextStyle(fontSize: 12)),
+                                              ),
+                                          ],
+                                        ),
                                       ],
                                     ),
                                   ),

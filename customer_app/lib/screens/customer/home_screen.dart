@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
 import '../../models/voucher_qr.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../services/feature_services.dart';
+import '../../widgets/common/dish_image.dart';
 import '../../widgets/common/state_views.dart';
 import '../../widgets/menu/food_card.dart';
 
@@ -21,7 +23,15 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final PageController _featuredCtrl = PageController(viewportFraction: 0.88);
+  int _featuredIdx = 0;
   List<VoucherModel> _vouchers = const <VoucherModel>[];
+
+  @override
+  void dispose() {
+    _featuredCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -66,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const Text(
               'Orderyar Bistro',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.espresso),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ],
         ),
@@ -132,25 +142,30 @@ class _HomeScreenState extends State<HomeScreen> {
             InkWell(
               onTap: () => context.go('/menu'),
               borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.sandBorder),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(Icons.search_rounded, color: AppTheme.muted, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        s.searchHint,
-                        style: const TextStyle(color: Color(0xFF9A8E83), fontSize: 14),
-                      ),
+              child: Builder(
+                builder: (ctx) {
+                  final dark = Theme.of(ctx).brightness == Brightness.dark;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: dark ? AppTheme.darkSurface : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: dark ? AppTheme.darkBorder : AppTheme.sandBorder),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.search_rounded, color: dark ? AppTheme.darkMuted : AppTheme.muted, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            s.searchHint,
+                            style: TextStyle(color: dark ? const Color(0xFF8B7F75) : const Color(0xFF9A8E83), fontSize: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: 16),
@@ -223,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 20),
               Text(
                 s.vouchers,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppTheme.espresso),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -281,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Text(s.categories, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.espresso)),
+                Text(s.categories, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 TextButton(onPressed: () => context.go('/menu'), child: Text(s.viewAll)),
               ],
             ),
@@ -297,9 +312,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     final cat = menu.categories[idx];
                     return ActionChip(
                       label: Text(cat.name),
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: AppTheme.sandBorder),
-                      labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.espresso),
+                      backgroundColor: Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.darkSurface
+                          : Colors.white,
+                      side: BorderSide(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppTheme.darkBorder
+                            : AppTheme.sandBorder,
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppTheme.darkText
+                            : AppTheme.espresso,
+                      ),
                       onPressed: () => context.go('/menu?category=${cat.id}'),
                     );
                   },
@@ -307,8 +334,150 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             const SizedBox(height: 20),
 
-            // Featured Dishes
-            Text(s.popular, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.espresso)),
+            // Featured Items Horizontal Slider Carousel
+            if (featured.isNotEmpty) ...<Widget>[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  const Text(
+                    'Featured Dishes',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                  TextButton(onPressed: () => context.go('/menu'), child: Text(s.viewAll)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 178,
+                child: PageView.builder(
+                  controller: _featuredCtrl,
+                  padEnds: false,
+                  itemCount: featured.length,
+                  onPageChanged: (i) => setState(() => _featuredIdx = i),
+                  itemBuilder: (_, idx) {
+                    final dish = featured[idx];
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: GestureDetector(
+                        onTap: () => context.push('/menu/${dish.id}'),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(22),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: <Widget>[
+                              DishImage(url: dish.imageUrl, fit: BoxFit.cover),
+                              Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: <Color>[
+                                      Colors.transparent,
+                                      Colors.black.withValues(alpha: 0.78),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 12,
+                                left: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.saffron,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    dish.hasArModel ? '3D / AR READY' : 'FEATURED',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                left: 14,
+                                right: 14,
+                                bottom: 14,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: <Widget>[
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          Text(
+                                            dish.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          Text(
+                                            dish.categoryName ?? '',
+                                            style: const TextStyle(
+                                              color: Color(0xFFD9CFC5),
+                                              fontSize: 11.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        AppFormatters.formatPkr(dish.price),
+                                        style: const TextStyle(
+                                          color: AppTheme.espresso,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List<Widget>.generate(
+                  featured.length,
+                  (i) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    height: 6,
+                    width: _featuredIdx == i ? 20 : 6,
+                    decoration: BoxDecoration(
+                      color: _featuredIdx == i ? AppTheme.saffron : AppTheme.sandBorder,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+
+            // Featured Dishes Grid
+            Text(s.popular, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             if (menu.loading && menu.items.isEmpty)
               SizedBox(height: 220, child: LoadingView(message: s.loading))

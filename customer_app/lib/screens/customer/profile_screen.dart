@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/orders_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../widgets/common/state_views.dart';
 
 /// Customer Profile Screen with multilingual selector (English / اردو RTL / Roman Urdu) & QR shortcut.
@@ -18,8 +19,26 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final localeProvider = context.watch<LocaleProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
     final s = localeProvider.strings;
     final cartCount = context.watch<CartProvider>().itemCount;
+
+    final appearanceCard = Card(
+      child: SwitchListTile(
+        secondary: Icon(
+          themeProvider.isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+          color: AppTheme.saffron,
+        ),
+        title: const Text('Dark Mode', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        subtitle: Text(
+          themeProvider.isDark ? 'Warm espresso dark theme active' : 'Classic warm cream theme active',
+          style: const TextStyle(fontSize: 12),
+        ),
+        value: themeProvider.isDark,
+        activeThumbColor: AppTheme.saffron,
+        onChanged: (v) => themeProvider.toggleDarkMode(v),
+      ),
+    );
 
     final languageCard = Card(
       child: Padding(
@@ -62,6 +81,8 @@ class ProfileScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
+            appearanceCard,
+            const SizedBox(height: 12),
             languageCard,
             const SizedBox(height: 20),
             EmptyStateView(
@@ -117,6 +138,8 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          appearanceCard,
           const SizedBox(height: 14),
           languageCard,
           const SizedBox(height: 14),

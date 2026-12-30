@@ -31,9 +31,12 @@ class _MenuScreenState extends State<MenuScreen> {
   List<MenuItem> _items = <MenuItem>[];
   String? _selectedCategoryId;
   double? _maxPrice;
+  String _sortBy = 'popular'; // 'popular' | 'price_asc' | 'price_desc' | 'prep'
   bool _availableOnly = false;
   bool _loading = true;
   String? _error;
+
+  static const List<double> _budgetPresets = <double>[300, 600, 1000, 1500, 2000];
 
   @override
   void initState() {
@@ -91,67 +94,158 @@ class _MenuScreenState extends State<MenuScreen> {
     _debounce = Timer(const Duration(milliseconds: 300), _loadItems);
   }
 
+  List<MenuItem> get _sortedItems {
+    final copy = List<MenuItem>.from(_items);
+    if (_sortBy == 'price_asc') {
+      copy.sort((a, b) => a.price.compareTo(b.price));
+    } else if (_sortBy == 'price_desc') {
+      copy.sort((a, b) => b.price.compareTo(a.price));
+    } else if (_sortBy == 'prep') {
+      copy.sort((a, b) => a.prepTimeMinutes.compareTo(b.prepTimeMinutes));
+    }
+    return copy;
+  }
+
+  int get _activeFilterCount =>
+      (_maxPrice != null ? 1 : 0) + (_availableOnly ? 1 : 0) + (_sortBy != 'popular' ? 1 : 0);
+
   void _openBudgetSheet() {
-    double tempBudget = _maxPrice ?? 1500;
+    double tempBudget = _maxPrice ?? 3000;
+    bool tempAvail = _availableOnly;
+    String tempSort = _sortBy;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const Text(
-                'Filter by Max Dish Price',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Up to Rs. ${tempBudget.round()}',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.saffron,
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    const Text(
+                      'Filter & Price Budget',
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.saffronSoft,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        tempBudget >= 3000 ? 'Any Price' : '≤ Rs. ${tempBudget.round()}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.saffron,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              Slider(
-                min: 150,
-                max: 3000,
-                divisions: 57,
-                value: tempBudget.clamp(150, 3000),
-                activeColor: AppTheme.saffron,
-                onChanged: (v) => setModalState(() => tempBudget = v),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        setState(() => _maxPrice = null);
-                        Navigator.pop(ctx);
-                        _loadItems();
-                      },
-                      child: const Text('Clear'),
+                const SizedBox(height: 12),
+                Slider(
+                  min: 150,
+                  max: 3000,
+                  divisions: 57,
+                  value: tempBudget.clamp(150, 3000),
+                  activeColor: AppTheme.saffron,
+                  onChanged: (v) => setModalState(() => tempBudget = v),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: <Widget>[
+                    ChoiceChip(
+                      label: const Text('Any'),
+                      selected: tempBudget >= 3000,
+                      onSelected: (_) => setModalState(() => tempBudget = 3000),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        setState(() => _maxPrice = tempBudget.roundToDouble());
-                        Navigator.pop(ctx);
-                        _loadItems();
-                      },
-                      child: const Text('Apply'),
+                    ..._budgetPresets.map(
+                      (p) => ChoiceChip(
+                        label: Text('≤ ${p.round()}'),
+                        selected: (tempBudget - p).abs() < 1,
+                        onSelected: (_) => setModalState(() => tempBudget = p),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                const Divider(height: 24),
+                const Text('Sort Dishes', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: <MapEntry<String, String>>[
+                    const MapEntry('popular', 'Popular'),
+                    const MapEntry('price_asc', 'Price: Low → High'),
+                    const MapEntry('price_desc', 'Price: High → Low'),
+                    const MapEntry('prep', 'Fastest Prep'),
+                  ].map(
+                    (entry) => ChoiceChip(
+                      label: Text(entry.value),
+                      selected: tempSort == entry.key,
+                      onSelected: (_) => setModalState(() => tempSort = entry.key),
+                    ),
+                  ).toList(),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('In-Stock / Available Only', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  value: tempAvail,
+                  activeThumbColor: AppTheme.saffron,
+                  onChanged: (v) => setModalState(() => tempAvail = v),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          setState(() {
+                            _maxPrice = null;
+                            _availableOnly = false;
+                            _sortBy = 'popular';
+                          });
+                          Navigator.pop(ctx);
+                          _loadItems();
+                        },
+                        child: const Text('Reset All'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _maxPrice = tempBudget >= 3000 ? null : tempBudget.roundToDouble();
+                            _availableOnly = tempAvail;
+                            _sortBy = tempSort;
+                          });
+                          Navigator.pop(ctx);
+                          _loadItems();
+                        },
+                        child: const Text('Apply Filters'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -161,18 +255,14 @@ class _MenuScreenState extends State<MenuScreen> {
   @override
   Widget build(BuildContext context) {
     final cartCount = context.watch<CartProvider>().itemCount;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final visibleItems = _sortedItems;
+    final filterCount = _activeFilterCount;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Restaurant Menu'),
         actions: <Widget>[
-          IconButton(
-            tooltip: 'Budget filter',
-            onPressed: _openBudgetSheet,
-            icon: Icon(
-              Icons.tune_rounded,
-              color: _maxPrice != null ? AppTheme.saffron : AppTheme.espresso,
-            ),
-          ),
           IconButton(
             tooltip: 'Cart',
             onPressed: () => context.push('/cart'),
@@ -188,27 +278,104 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
       body: Column(
         children: <Widget>[
-          // Search Bar
+          // Search Bar + Prominent Filter & Budget Button
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: _onSearchChanged,
-              decoration: InputDecoration(
-                hintText: 'Search dishes, spicy, bbq, biryani...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                suffixIcon: _searchCtrl.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          _loadItems();
-                        },
-                      )
-                    : null,
-              ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: _onSearchChanged,
+                    decoration: InputDecoration(
+                      hintText: 'Search dishes, spicy, bbq, biryani...',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      suffixIcon: _searchCtrl.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                _loadItems();
+                              },
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Badge(
+                  isLabelVisible: filterCount > 0,
+                  backgroundColor: AppTheme.espresso,
+                  label: Text('$filterCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                  child: SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: filterCount > 0
+                            ? AppTheme.saffron
+                            : (isDark ? AppTheme.darkSurface : AppTheme.espresso),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: _openBudgetSheet,
+                      icon: const Icon(Icons.tune_rounded, size: 18),
+                      label: const Text('Price'),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+          // Quick Visible Price Preset Pills
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    visualDensity: VisualDensity.compact,
+                    label: const Text('All Prices', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    selected: _maxPrice == null,
+                    selectedColor: AppTheme.saffronSoft,
+                    onSelected: (_) {
+                      setState(() => _maxPrice = null);
+                      _loadItems();
+                    },
+                  ),
+                ),
+                ..._budgetPresets.map(
+                  (preset) {
+                    final selected = _maxPrice != null && (_maxPrice! - preset).abs() < 1;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(
+                          'Under Rs. ${preset.round()}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: selected ? AppTheme.saffronDark : null,
+                          ),
+                        ),
+                        selected: selected,
+                        selectedColor: AppTheme.saffronSoft,
+                        onSelected: (_) {
+                          setState(() => _maxPrice = selected ? null : preset);
+                          _loadItems();
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           // Category Pills + Available Filter
           SizedBox(
             height: 44,
@@ -286,6 +453,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                   _selectedCategoryId = null;
                                   _maxPrice = null;
                                   _availableOnly = false;
+                                  _sortBy = 'popular';
                                 });
                                 _loadItems();
                               },
@@ -297,14 +465,14 @@ class _MenuScreenState extends State<MenuScreen> {
                             onRefresh: _loadItems,
                             child: GridView.builder(
                               padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-                              itemCount: _items.length,
+                              itemCount: visibleItems.length,
                               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 2,
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
                                 childAspectRatio: 0.72,
                               ),
-                              itemBuilder: (_, idx) => FoodCard(item: _items[idx]),
+                              itemBuilder: (_, idx) => FoodCard(item: visibleItems[idx]),
                             ),
                           ),
           ),
