@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Eye, RefreshCw, Search } from 'lucide-react';
+import { ArrowRight, Download, Eye, RefreshCw, Search } from 'lucide-react';
 import { fetchAllOrders, updateOrderStatus } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
 import Dialog from '../components/common/Dialog.jsx';
+import { TableSkeletonRows } from '../components/common/Skeleton.jsx';
 import { ErrorBanner, OrderStatusBadge } from '../components/common/StatusAndErrors.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { downloadCsv } from '../utils/exportCsv.js';
 import { extractApiError, formatDateTime, formatPKR, formatTime, PAYMENT_METHOD_LABELS } from '../utils/formatters.js';
 
 const TABS = ['All', 'Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
@@ -69,14 +71,35 @@ export default function OrdersPage() {
     }
   };
 
+  const exportOrdersCsv = () => {
+    downloadCsv(
+      `orderyar-orders-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Order #', 'Date', 'Customer', 'Email', 'Source', 'Type', 'Table', 'Total (PKR)', 'Status'],
+      visibleOrders.map((o) => [
+        o.order_number,
+        formatDateTime(o.created_at),
+        o.customer?.name || '',
+        o.customer?.email || '',
+        o.source || '',
+        o.order_type || '',
+        o.table_number || '',
+        o.total,
+        o.status,
+      ])
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Order Management</h1>
           <p className="text-sm text-[#6E6259]">Pending → Preparing → Ready → Completed (auto-refreshes every 10s).</p>
         </div>
-        <Button variant="outline" size="sm" loading={loading} onClick={() => load(false)}><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={visibleOrders.length === 0} onClick={exportOrdersCsv}><Download className="h-3.5 w-3.5" /> Export CSV</Button>
+          <Button variant="outline" size="sm" loading={loading} onClick={() => load(false)}><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+        </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
@@ -109,7 +132,7 @@ export default function OrdersPage() {
             <tr><th className="px-5 py-3">Order #</th><th className="px-5 py-3">Customer</th><th className="px-5 py-3">Source</th><th className="px-5 py-3">Total</th><th className="px-5 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr>
           </thead>
           <tbody className="divide-y divide-[#EFEAE2]">
-            {visibleOrders.map((o) => {
+            {loading && orders.length === 0 ? <TableSkeletonRows rows={6} cols={6} /> : visibleOrders.map((o) => {
               const next = NEXT[o.status];
               return (
                 <tr key={o.id}>

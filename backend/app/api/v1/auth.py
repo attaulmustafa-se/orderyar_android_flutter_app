@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, status
 from pymongo.database import Database
 
 from app.core.deps import get_current_user, get_db
-from app.models.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.models.auth import ChangePasswordRequest, LoginRequest, RegisterRequest, TokenResponse
 from app.models.user import UserResponse
 from app.services import auth_service
 
@@ -29,3 +29,13 @@ def login(payload: LoginRequest, db: Database = Depends(get_db)) -> TokenRespons
 def get_me(current_user: dict[str, Any] = Depends(get_current_user)) -> UserResponse:
     """Return the profile of the currently authenticated user."""
     return auth_service.to_user_response(current_user)
+
+
+@router.post("/change-password", status_code=status.HTTP_200_OK)
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: Database = Depends(get_db),
+) -> dict[str, str]:
+    """Update the authenticated user's password after verifying the current one."""
+    return auth_service.change_password(payload, current_user=current_user, db=db)

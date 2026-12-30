@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, RefreshCw, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Printer, RefreshCw, ShieldAlert } from 'lucide-react';
 import { fetchOrderByRef, updateOrderStatus } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
 import { ErrorBanner, OrderStatusBadge } from '../components/common/StatusAndErrors.jsx';
@@ -87,10 +87,10 @@ export default function OrderDetailPage() {
   const next = NEXT_STATUS[order.status];
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-4xl print-receipt">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link to="/orders" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#6E6259] hover:text-[#C84B28]">
+          <Link to="/orders" className="no-print inline-flex items-center gap-1.5 text-sm font-medium text-[#6E6259] hover:text-[#C84B28]">
             <ArrowLeft className="h-4 w-4" /> Back to Orders
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
@@ -104,7 +104,10 @@ export default function OrderDetailPage() {
           <p className="text-xs text-[#6E6259] mt-1">Placed {formatDateTime(order.created_at)}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="h-3.5 w-3.5" /> Print Receipt / KOT
+          </Button>
           <Button variant="outline" size="sm" onClick={load}>
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </Button>

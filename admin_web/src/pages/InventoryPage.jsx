@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Save, Search } from 'lucide-react';
 import { fetchInventory, updateStock } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
+import { TableSkeletonRows } from '../components/common/Skeleton.jsx';
 import { ErrorBanner } from '../components/common/StatusAndErrors.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { extractApiError, formatDateTime, formatPKR } from '../utils/formatters.js';
@@ -67,6 +68,22 @@ export default function InventoryPage() {
     }
   };
 
+  const adjustQuick = async (rec, nextQty) => {
+    const clamped = Math.max(0, nextQty);
+    const threshold = Number(drafts[rec.menu_item_id]?.low_stock_threshold ?? rec.low_stock_threshold);
+    setSavingId(rec.menu_item_id);
+    try {
+      const updated = await updateStock(rec.menu_item_id, { stock_quantity: clamped, low_stock_threshold: threshold });
+      setRecords((prev) => prev.map((r) => (r.menu_item_id === rec.menu_item_id ? updated : r)));
+      setDrafts((p) => ({ ...p, [rec.menu_item_id]: { stock_quantity: String(updated.stock_quantity), low_stock_threshold: String(updated.low_stock_threshold) } }));
+      toast.success(`${rec.menu_item_name} stock set to ${clamped}.`);
+    } catch (err) {
+      toast.error(extractApiError(err));
+    } finally {
+      setSavingId('');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -94,7 +111,7 @@ export default function InventoryPage() {
             <tr><th className="px-5 py-3">Item</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Stock Qty</th><th className="px-5 py-3">Alert At</th><th className="px-5 py-3">Updated</th><th className="px-5 py-3 text-right">Save</th></tr>
           </thead>
           <tbody className="divide-y divide-[#EFEAE2]">
-            {visible.map((rec) => {
+            {loading && records.length === 0 ? <TableSkeletonRows rows={6} cols={6} /> : visible.map((rec) => {
               const d = drafts[rec.menu_item_id] || { stock_quantity: String(rec.stock_quantity), low_stock_threshold: String(rec.low_stock_threshold) };
               const dirty = Number(d.stock_quantity) !== rec.stock_quantity || Number(d.low_stock_threshold) !== rec.low_stock_threshold;
               return (
@@ -105,7 +122,14 @@ export default function InventoryPage() {
                       : rec.is_low_stock ? <span className="rounded-full bg-[#FFF5E5] border border-[#F0D3A0] px-2.5 py-0.5 text-xs font-semibold text-[#B36B08]">Low Stock</span>
                       : <span className="rounded-full bg-[#E9F5EE] border border-[#B8DEC8] px-2.5 py-0.5 text-xs font-semibold text-[#235D3F]">In Stock</span>}
                   </td>
-                  <td className="px-5 py-3"><input type="number" min="0" value={d.stock_quantity} onChange={(e) => setDrafts((p) => ({ ...p, [rec.menu_item_id]: { ...d, stock_quantity: e.target.value } }))} className="w-24 rounded-lg border border-[#E6DFD5] px-2.5 py-1.5 font-semibold" /></td>
+                  <td className="px-5 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <input type="number" min="0" value={d.stock_quantity} onChange={(e) => setDrafts((p) => ({ ...p, [rec.menu_item_id]: { ...d, stock_quantity: e.target.value } }))} className="w-20 rounded-lg border border-[#E6DFD5] px-2.5 py-1.5 font-semibold" />
+                      <button type="button" disabled={savingId === rec.menu_item_id} onClick={() => adjustQuick(rec, rec.stock_quantity + 10)} className="rounded-md border border-[#E6DFD5] bg-[#FAF8F5] px-1.5 py-1 text-[11px] font-semibold text-[#235D3F] hover:bg-[#E9F5EE]">+10</button>
+                      <button type="button" disabled={savingId === rec.menu_item_id} onClick={() => adjustQuick(rec, rec.stock_quantity + 25)} className="rounded-md border border-[#E6DFD5] bg-[#FAF8F5] px-1.5 py-1 text-[11px] font-semibold text-[#235D3F] hover:bg-[#E9F5EE]">+25</button>
+                      <button type="button" disabled={savingId === rec.menu_item_id || rec.stock_quantity === 0} onClick={() => adjustQuick(rec, 0)} className="rounded-md border border-[#E6DFD5] bg-[#FAF8F5] px-1.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40">0</button>
+                    </div>
+                  </td>
                   <td className="px-5 py-3"><input type="number" min="0" value={d.low_stock_threshold} onChange={(e) => setDrafts((p) => ({ ...p, [rec.menu_item_id]: { ...d, low_stock_threshold: e.target.value } }))} className="w-24 rounded-lg border border-[#E6DFD5] px-2.5 py-1.5" /></td>
                   <td className="px-5 py-3 text-xs text-[#6E6259]">{formatDateTime(rec.updated_at)}</td>
                   <td className="px-5 py-3 text-right"><Button size="sm" variant={dirty ? 'primary' : 'outline'} disabled={!dirty} loading={savingId === rec.menu_item_id} onClick={() => handleSave(rec)}><Save className="h-3.5 w-3.5" /> Update</Button></td>

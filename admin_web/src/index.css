@@ -14,3 +14,70 @@
 .animate-fade-up {
   animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* Dark theme inversion layer (toggled via html.dark in AdminLayout) */
+html.dark body,
+html.dark .bg-\[\#F6F5F3\] {
+  background-color: #14110F !important;
+  color: #F2ECE6;
+}
+html.dark .bg-white {
+  background-color: #1E1A17 !important;
+  color: #F2ECE6;
+}
+html.dark .bg-\[\#FAF8F5\] {
+  background-color: #25201C !important;
+}
+html.dark .border-\[\#E6DFD5\],
+html.dark .border-\[\#EFEAE2\],
+html.dark .divide-\[\#EFEAE2\] > :not(:first-child) {
+  border-color: #322C27 !important;
+}
+html.dark .text-\[\#1F1A17\],
+html.dark h1,
+html.dark h2,
+html.dark h3 {
+  color: #F5EFEA !important;
+}
+html.dark .text-\[\#5A4F47\],
+html.dark .text-\[\#6E6259\] {
+  color: #B4A89E !important;
+}
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #181412 !important;
+  color: #F5EFEA !important;
+  border-color: #3D352F !important;
+}
+html.dark table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Compact kitchen table mode */
+html.compact table td,
+html.compact table th {
+  padding-top: 0.45rem !important;
+  padding-bottom: 0.45rem !important;
+}
+
+/* Clean printable kitchen ticket / order receipt */
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  main {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-receipt {
+    border: 1px dashed #222 !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    padding: 16px !important;
+  }
+}

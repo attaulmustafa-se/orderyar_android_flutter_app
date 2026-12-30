@@ -73,3 +73,16 @@ def update_user_language(
         {"$set": {"preferred_language": language_code, "updated_at": utc_now()}},
         return_document=ReturnDocument.AFTER,
     )
+
+
+def update_password_hash(
+    user_id: str,
+    password_hash: str,
+    db: Database | None = None,
+) -> bool:
+    """Update a user's bcrypt password hash and timestamp."""
+    result = _col(db).update_one(
+        {"_id": to_object_id(user_id, "user_id")},
+        {"$set": {"password_hash": password_hash, "updated_at": utc_now()}},
+    )
+    return result.matched_count == 1

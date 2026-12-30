@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -19,7 +19,9 @@ import {
   fetchTotalOrdersReport,
 } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
+import { CardSkeleton } from '../components/common/Skeleton.jsx';
 import { ErrorBanner } from '../components/common/StatusAndErrors.jsx';
+import { downloadCsv } from '../utils/exportCsv.js';
 import { extractApiError, formatPKR } from '../utils/formatters.js';
 
 export default function ReportsPage() {
@@ -70,21 +72,47 @@ export default function ReportsPage() {
 
   const maxRev = Math.max(1, ...best.map((i) => i.total_revenue));
 
+  const exportReportCsv = () => {
+    downloadCsv(
+      `orderyar-sales-report-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Section', 'Period / Dish', 'Orders / Qty Sold', 'Revenue (PKR)'],
+      [
+        ...(daily?.entries || []).map((e) => ['Daily (14d)', e.period, e.order_count ?? e.orders ?? '', e.revenue]),
+        ...(monthly?.entries || []).map((e) => ['Monthly (6m)', e.period, e.order_count ?? e.orders ?? '', e.revenue]),
+        ...best.map((i) => ['Best-Selling', i.name, i.quantity_sold, i.total_revenue]),
+      ]
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Sales Reports</h1>
           <p className="text-sm text-[#6E6259]">
             Daily, weekly, and monthly revenue aggregations from MongoDB.
           </p>
         </div>
-        <Button variant="outline" size="sm" loading={loading} onClick={load}>
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={loading || (!daily && !best.length)} onClick={exportReportCsv}>
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </Button>
+          <Button variant="outline" size="sm" loading={loading} onClick={load}>
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </Button>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading && !totals && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+      )}
 
       {totals && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

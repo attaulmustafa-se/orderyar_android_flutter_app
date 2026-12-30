@@ -206,3 +206,9 @@ export async function fetchActivityLogs(params = {}) {
   const { data } = await apiClient.get('/admin/activity', { params });
   return data;
 }
+
+// Account Security
+export async function changeAdminPassword(payload) {
+  const { data } = await apiClient.post('/auth/change-password', payload);
+  return data;
+}

@@ -10,7 +10,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.models.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.models.auth import ChangePasswordRequest, LoginRequest, RegisterRequest, TokenResponse
 from app.models.user import UserResponse
 from app.repositories import user_repo
 from app.services import audit_service
@@ -82,3 +82,30 @@ def login_user(payload: LoginRequest, db: Database | None = None) -> TokenRespon
             db=db,
         )
     return TokenResponse(access_token=token, user=to_user_response(user_doc))
+
+
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: dict[str, Any],
+    db: Database | None = None,
+) -> dict[str, str]:
+    """Verify the current password before replacing it with a new bcrypt hash."""
+    if not verify_password(payload.current_password, current_user["password_hash"]):
+        raise AuthenticationError("Current password is incorrect.")
+    if payload.new_password == payload.current_password:
+        from app.utils.exceptions import ValidationError
+
+        raise ValidationError("New password must be different from your current password.")
+
+    new_hash = hash_password(payload.new_password)
+    user_repo.update_password_hash(str(current_user["_id"]), new_hash, db=db)
+    audit_service.log_event(
+        module="auth",
+        action="auth.password_changed",
+        summary=f"Password updated for {current_user['email']}",
+        actor=current_user,
+        entity_type="user",
+        entity_id=str(current_user["_id"]),
+        db=db,
+    )
+    return {"message": "Password updated successfully."}

@@ -14,6 +14,7 @@ import {
 } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
 import Dialog from '../components/common/Dialog.jsx';
+import { TableSkeletonRows } from '../components/common/Skeleton.jsx';
 import { ErrorBanner } from '../components/common/StatusAndErrors.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { extractApiError, formatPKR } from '../utils/formatters.js';
@@ -42,6 +43,8 @@ export default function MenuManagePage() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -130,6 +133,31 @@ export default function MenuManagePage() {
     }
   };
 
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAll = () => {
+    const visibleIds = filtered.map((i) => i.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+    setSelectedIds(allSelected ? [] : visibleIds);
+  };
+
+  const runBulkAvailability = async (makeAvailable) => {
+    if (selectedIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      await Promise.all(selectedIds.map((id) => toggleMenuAvailability(id, makeAvailable)));
+      toast.success(`Marked ${selectedIds.length} item(s) as ${makeAvailable ? 'Available' : 'Unavailable'}.`);
+      setSelectedIds([]);
+      await load();
+    } catch (err) {
+      toast.error(extractApiError(err));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -162,18 +190,48 @@ export default function MenuManagePage() {
 
       {tab === 'items' ? (
         <div className="space-y-4">
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6E6259]" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search dish..." className="w-full rounded-xl border border-[#E6DFD5] bg-white py-2 pl-9 pr-3 text-sm" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative max-w-sm flex-1 min-w-[220px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6E6259]" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search dish..." className="w-full rounded-xl border border-[#E6DFD5] bg-white py-2 pl-9 pr-3 text-sm" />
+            </div>
+            {selectedIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-3 py-1.5 text-xs">
+                <span className="font-semibold text-[#1F1A17]">{selectedIds.length} selected</span>
+                <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAvailability(true)}>Mark Available</Button>
+                <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAvailability(false)}>Mark Unavailable</Button>
+                <button type="button" onClick={() => setSelectedIds([])} className="text-[#6E6259] hover:text-[#1F1A17] px-1">Clear</button>
+              </div>
+            )}
           </div>
           <div className="rounded-2xl border border-[#E6DFD5] bg-white overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-[#FAF8F5] text-left text-xs font-semibold text-[#6E6259]">
-                <tr><th className="px-5 py-3">Item</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Price</th><th className="px-5 py-3">Stock</th><th className="px-5 py-3">Availability</th><th className="px-5 py-3 text-right">Actions</th></tr>
+                <tr>
+                  <th className="pl-5 pr-2 py-3 w-8">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible dishes"
+                      checked={filtered.length > 0 && filtered.every((i) => selectedIds.includes(i.id))}
+                      onChange={toggleSelectAll}
+                      className="h-4 w-4 accent-[#C84B28]"
+                    />
+                  </th>
+                  <th className="px-5 py-3">Item</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Price</th><th className="px-5 py-3">Stock</th><th className="px-5 py-3">Availability</th><th className="px-5 py-3 text-right">Actions</th>
+                </tr>
               </thead>
               <tbody className="divide-y divide-[#EFEAE2]">
-                {loading ? <tr><td colSpan={6} className="px-5 py-8 text-center text-[#6E6259]">Loading...</td></tr> : filtered.map((item) => (
+                {loading ? <TableSkeletonRows rows={6} cols={7} /> : filtered.map((item) => (
                   <tr key={item.id}>
+                    <td className="pl-5 pr-2 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${item.name}`}
+                        checked={selectedIds.includes(item.id)}
+                        onChange={() => toggleSelect(item.id)}
+                        className="h-4 w-4 accent-[#C84B28]"
+                      />
+                    </td>
                     <td className="px-5 py-3 font-semibold">{item.name}</td>
                     <td className="px-5 py-3 text-[#5A4F47]">{item.category_name}</td>
                     <td className="px-5 py-3 font-semibold">{formatPKR(item.price)}</td>

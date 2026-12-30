@@ -58,3 +58,52 @@ def test_me_requires_valid_token(client) -> None:
         client.get("/api/v1/auth/me", headers={"Authorization": "Bearer not-a-real-token"}).status_code
         == 401
     )
+
+
+def test_change_password_verifies_current_and_updates(client) -> None:
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "name": "Pwd Test User",
+            "email": "pwdtest@orderyar.local",
+            "password": "OldPassword123!",
+        },
+    )
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    bad = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "WrongPassword!", "new_password": "NewPassword456!"},
+        headers=headers,
+    )
+    assert bad.status_code == 401
+
+    same = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "OldPassword123!", "new_password": "OldPassword123!"},
+        headers=headers,
+    )
+    assert same.status_code == 400
+
+    ok = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "OldPassword123!", "new_password": "NewPassword456!"},
+        headers=headers,
+    )
+    assert ok.status_code == 200
+
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "pwdtest@orderyar.local", "password": "OldPassword123!"},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "pwdtest@orderyar.local", "password": "NewPassword456!"},
+        ).status_code
+        == 200
+    )

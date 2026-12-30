@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, RefreshCw, Save } from 'lucide-react';
+import { CheckCircle2, KeyRound, RefreshCw, Save } from 'lucide-react';
 import {
+  changeAdminPassword,
   fetchApiHealth,
   fetchRestaurantSettings,
   updateRestaurantSettings,
 } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
+import { CardSkeleton } from '../components/common/Skeleton.jsx';
 import { ErrorBanner } from '../components/common/StatusAndErrors.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { extractApiError, formatDateTime } from '../utils/formatters.js';
@@ -18,6 +20,10 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPwd, setChangingPwd] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,6 +60,33 @@ export default function SettingsPage() {
     }
   };
 
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('New password and confirmation do not match.');
+      return;
+    }
+    setChangingPwd(true);
+    try {
+      await changeAdminPassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      toast.success('Admin password updated successfully.');
+    } catch (err) {
+      toast.error(extractApiError(err));
+    } finally {
+      setChangingPwd(false);
+    }
+  };
+
   return (
     <div className="max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
@@ -69,6 +102,8 @@ export default function SettingsPage() {
       </div>
 
       {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading && !settings && <CardSkeleton className="h-56" />}
 
       {settings && (
         <form onSubmit={handleSave} className="rounded-2xl border border-[#E6DFD5] bg-white p-6 space-y-5">
@@ -132,6 +167,58 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+
+      <form onSubmit={handleChangePassword} className="rounded-2xl border border-[#E6DFD5] bg-white p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <KeyRound className="h-4 w-4 text-[#C84B28]" />
+          <h2 className="text-sm font-bold text-[#1F1A17]">Change Admin Password</h2>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-3 text-sm">
+          <div>
+            <label htmlFor="cur-pwd" className="block text-xs font-semibold text-[#5A4F47] mb-1">Current Password</label>
+            <input
+              id="cur-pwd"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2 focus:border-[#C84B28] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="new-pwd" className="block text-xs font-semibold text-[#5A4F47] mb-1">New Password</label>
+            <input
+              id="new-pwd"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2 focus:border-[#C84B28] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="cfm-pwd" className="block text-xs font-semibold text-[#5A4F47] mb-1">Confirm New</label>
+            <input
+              id="cfm-pwd"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2 focus:border-[#C84B28] focus:outline-none"
+            />
+          </div>
+        </div>
+        <div className="flex justify-end border-t border-[#EFEAE2] pt-3">
+          <Button type="submit" loading={changingPwd}>
+            <KeyRound className="h-4 w-4" /> Update Password
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }
