@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="860" viewBox="0 0 1380 860" font-family="Times New Roman, Georgia, serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1A17"/>
+    </marker>
+    <marker id="arrow-saffron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C84B28"/>
+    </marker>
+    <marker id="arrow-herb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#235D3F"/>
+    </marker>
+    <marker id="arrow-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2A225C"/>
+    </marker>
+    <marker id="open-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#5A524A" stroke-width="1.6"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1380" height="860" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1348" height="828" rx="8" fill="none" stroke="#1F1A17" stroke-width="1.4"/>
+  <text x="690.0" y="54" text-anchor="middle" font-size="22" font-weight="bold" fill="#2A225C">Orderyar — End-to-End User Flow &amp; System Architecture</text>
+  <text x="690.0" y="76" text-anchor="middle" font-size="12.5" font-style="italic" fill="#5A524A">Customer Mobile (Flutter)  ·  AI Voice/Chat (Gemini)  ·  Admin Web (React)  ·  Shared FastAPI + MongoDB</text>
+  <line x1="48" y1="90" x2="1332" y2="90" stroke="#CFC7BB" stroke-width="1"/>
+  <rect x="38" y="110" width="1304" height="175" rx="8" fill="#FCF9F6" stroke="#CFC7BB" stroke-width="1"/>
+  <rect x="38" y="110" width="32" height="175" rx="6" fill="#C84B28"/>
+  <text x="54" y="197.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#FFFFFF" transform="rotate(-90 54 197.5)">CUSTOMER APP</text>
+  <rect x="38" y="300" width="1304" height="165" rx="8" fill="#F8F6FC" stroke="#CFC7BB" stroke-width="1"/>
+  <rect x="38" y="300" width="32" height="165" rx="6" fill="#2A225C"/>
+  <text x="54" y="382.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#FFFFFF" transform="rotate(-90 54 382.5)">AI &amp; VOICE FLOW</text>
+  <rect x="38" y="480" width="1304" height="170" rx="8" fill="#F3F8F5" stroke="#CFC7BB" stroke-width="1"/>
+  <rect x="38" y="480" width="32" height="170" rx="6" fill="#235D3F"/>
+  <text x="54" y="565.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#FFFFFF" transform="rotate(-90 54 565.0)">FASTAPI + DB</text>
+  <rect x="38" y="665" width="1304" height="145" rx="8" fill="#F6F7FA" stroke="#CFC7BB" stroke-width="1"/>
+  <rect x="38" y="665" width="32" height="145" rx="6" fill="#1F1A17"/>
+  <text x="54" y="737.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#FFFFFF" transform="rotate(-90 54 737.5)">ADMIN WEB</text>
+  <g>
+    <rect x="92" y="138" width="155" height="118" rx="10" fill="#FFFFFF" stroke="#C84B28" stroke-width="1.8"/>
+    <text x="169.5" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">1. Launch &amp; Auth</text>
+    <line x1="106" y1="168" x2="233" y2="168" stroke="#C84B28" stroke-width="0.8" opacity="0.5"/>
+    <text x="169.5" y="182" text-anchor="middle" font-size="10.8" fill="#5A524A">Animated Splash</text><text x="169.5" y="197" text-anchor="middle" font-size="10.8" fill="#5A524A">EN / Urdu RTL / Roman</text><text x="169.5" y="212" text-anchor="middle" font-size="10.8" fill="#5A524A">JWT Login / Register</text>
+  </g>
+  <g>
+    <rect x="282" y="138" width="165" height="118" rx="10" fill="#FFFFFF" stroke="#C84B28" stroke-width="1.8"/>
+    <text x="364.5" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">2. Home &amp; Browse</text>
+    <line x1="296" y1="168" x2="433" y2="168" stroke="#C84B28" stroke-width="0.8" opacity="0.5"/>
+    <text x="364.5" y="182" text-anchor="middle" font-size="10.8" fill="#5A524A">Live Menu &amp; Search</text><text x="364.5" y="197" text-anchor="middle" font-size="10.8" fill="#5A524A">Available Vouchers</text><text x="364.5" y="212" text-anchor="middle" font-size="10.8" fill="#5A524A">Optional 3D / AR View</text>
+  </g>
+  <g>
+    <rect x="482" y="138" width="165" height="118" rx="10" fill="#FCECE7" stroke="#C84B28" stroke-width="1.8"/>
+    <text x="564.5" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">2b. QR Table Scan</text>
+    <line x1="496" y1="168" x2="633" y2="168" stroke="#C84B28" stroke-width="0.8" opacity="0.5"/>
+    <text x="564.5" y="182" text-anchor="middle" font-size="10.8" fill="#5A524A">Scan opaque oyqr_*</text><text x="564.5" y="197" text-anchor="middle" font-size="10.8" fill="#5A524A">POST /qr/resolve</text><text x="564.5" y="212" text-anchor="middle" font-size="10.8" fill="#5A524A">Confirm Table #</text>
+  </g>
+  <g>
+    <rect x="682" y="138" width="170" height="118" rx="10" fill="#FFFFFF" stroke="#C84B28" stroke-width="1.8"/>
+    <text x="767.0" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">3. Cart &amp; Checkout</text>
+    <line x1="696" y1="168" x2="838" y2="168" stroke="#C84B28" stroke-width="0.8" opacity="0.5"/>
+    <text x="767.0" y="182" text-anchor="middle" font-size="10.8" fill="#5A524A">Item &amp; Order Notes</text><text x="767.0" y="197" text-anchor="middle" font-size="10.8" fill="#5A524A">Apply Voucher Code</text><text x="767.0" y="212" text-anchor="middle" font-size="10.8" fill="#5A524A">Dine-in/Take/Delivery</text>
+  </g>
+  <g>
+    <rect x="890" y="138" width="190" height="118" rx="10" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.8"/>
+    <text x="985.0" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#235D3F">4. Live Tracking</text>
+    <line x1="904" y1="168" x2="1066" y2="168" stroke="#235D3F" stroke-width="0.8" opacity="0.5"/>
+    <text x="985.0" y="182" text-anchor="middle" font-size="10.8" fill="#5A524A">Auto-polls every 8s</text><text x="985.0" y="197" text-anchor="middle" font-size="10.8" fill="#5A524A">Pending → Preparing</text><text x="985.0" y="212" text-anchor="middle" font-size="10.8" fill="#5A524A">→ Ready → Completed</text>
+  </g>
+  <g>
+    <rect x="1118" y="138" width="198" height="118" rx="10" fill="#FCECE7" stroke="#C84B28" stroke-width="1.8"/>
+    <text x="1217.0" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">5. Cancel Request</text>
+    <line x1="1132" y1="168" x2="1302" y2="168" stroke="#C84B28" stroke-width="0.8" opacity="0.5"/>
+    <text x="1217.0" y="182" text-anchor="middle" font-size="10.8" fill="#5A524A">Predefined + Custom</text><text x="1217.0" y="197" text-anchor="middle" font-size="10.8" fill="#5A524A">Never self-cancels</text><text x="1217.0" y="212" text-anchor="middle" font-size="10.8" fill="#5A524A">Waits Admin Decision</text>
+  </g>
+  <g>
+    <rect x="140" y="326" width="215" height="112" rx="10" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.8"/>
+    <text x="247.5" y="348" text-anchor="middle" font-size="12" font-weight="bold" fill="#2A225C">Voice / Text Input</text>
+    <line x1="154" y1="356" x2="341" y2="356" stroke="#2A225C" stroke-width="0.8" opacity="0.5"/>
+    <text x="247.5" y="370" text-anchor="middle" font-size="10.8" fill="#5A524A">Mic (speech_to_text)</text><text x="247.5" y="385" text-anchor="middle" font-size="10.8" fill="#5A524A">Editable Transcript</text><text x="247.5" y="400" text-anchor="middle" font-size="10.8" fill="#5A524A">Urdu / Roman / EN</text>
+  </g>
+  <g>
+    <rect x="400" y="326" width="235" height="112" rx="10" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.8"/>
+    <text x="517.5" y="348" text-anchor="middle" font-size="12" font-weight="bold" fill="#2A225C">Gemini Agent Turn</text>
+    <line x1="414" y1="356" x2="621" y2="356" stroke="#2A225C" stroke-width="0.8" opacity="0.5"/>
+    <text x="517.5" y="370" text-anchor="middle" font-size="10.8" fill="#5A524A">get_menu() · check_stock()</text><text x="517.5" y="385" text-anchor="middle" font-size="10.8" fill="#5A524A">get_available_vouchers()</text><text x="517.5" y="400" text-anchor="middle" font-size="10.8" fill="#5A524A">calculate_bill() + notes</text>
+  </g>
+  <g>
+    <rect x="682" y="326" width="225" height="112" rx="10" fill="#FCECE7" stroke="#C84B28" stroke-width="1.8"/>
+    <text x="794.5" y="348" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">Order Draft Card</text>
+    <line x1="696" y1="356" x2="893" y2="356" stroke="#C84B28" stroke-width="0.8" opacity="0.5"/>
+    <text x="794.5" y="370" text-anchor="middle" font-size="10.8" fill="#5A524A">Verified PKR Breakdown</text><text x="794.5" y="385" text-anchor="middle" font-size="10.8" fill="#5A524A">Budget Meter + Alternatives</text><text x="794.5" y="400" text-anchor="middle" font-size="10.8" fill="#5A524A">Explicit &#x27;Confirm Order&#x27;</text>
+  </g>
+  <g>
+    <rect x="955" y="326" width="240" height="112" rx="10" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.8"/>
+    <text x="1075.0" y="348" text-anchor="middle" font-size="12" font-weight="bold" fill="#235D3F">Confirmation Gate</text>
+    <line x1="969" y1="356" x2="1181" y2="356" stroke="#235D3F" stroke-width="0.8" opacity="0.5"/>
+    <text x="1075.0" y="370" text-anchor="middle" font-size="10.8" fill="#5A524A">POST /agent/confirm-draft</text><text x="1075.0" y="385" text-anchor="middle" font-size="10.8" fill="#5A524A">Atomic Draft Lock (no dupes)</text><text x="1075.0" y="400" text-anchor="middle" font-size="10.8" fill="#5A524A">Re-verifies live stock</text>
+  </g>
+  <g>
+    <rect x="140" y="506" width="240" height="118" rx="10" fill="#FFFFFF" stroke="#235D3F" stroke-width="1.8"/>
+    <text x="260.0" y="528" text-anchor="middle" font-size="12" font-weight="bold" fill="#235D3F">Deterministic Services</text>
+    <line x1="154" y1="536" x2="366" y2="536" stroke="#235D3F" stroke-width="0.8" opacity="0.5"/>
+    <text x="260.0" y="550" text-anchor="middle" font-size="10.8" fill="#5A524A">billing_service (no neg total)</text><text x="260.0" y="565" text-anchor="middle" font-size="10.8" fill="#5A524A">voucher_service (usage lock)</text><text x="260.0" y="580" text-anchor="middle" font-size="10.8" fill="#5A524A">qr_service &amp; upload_service</text>
+  </g>
+  <g>
+    <rect x="430" y="506" width="260" height="118" rx="10" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.8"/>
+    <text x="560.0" y="528" text-anchor="middle" font-size="12" font-weight="bold" fill="#235D3F">Atomic Order Commit</text>
+    <line x1="444" y1="536" x2="676" y2="536" stroke="#235D3F" stroke-width="0.8" opacity="0.5"/>
+    <text x="560.0" y="550" text-anchor="middle" font-size="10.8" fill="#5A524A">Decrement stock ($gte guard)</text><text x="560.0" y="565" text-anchor="middle" font-size="10.8" fill="#5A524A">Save order + notes + voucher</text><text x="560.0" y="580" text-anchor="middle" font-size="10.8" fill="#5A524A">Generate ORD-YYYY-XXXX</text>
+  </g>
+  <g>
+    <rect x="740" y="506" width="260" height="118" rx="10" fill="#FFFFFF" stroke="#235D3F" stroke-width="1.8"/>
+    <text x="870.0" y="528" text-anchor="middle" font-size="12" font-weight="bold" fill="#235D3F">MongoDB Collections</text>
+    <line x1="754" y1="536" x2="986" y2="536" stroke="#235D3F" stroke-width="0.8" opacity="0.5"/>
+    <text x="870.0" y="550" text-anchor="middle" font-size="10.8" fill="#5A524A">12 validated collections</text><text x="870.0" y="565" text-anchor="middle" font-size="10.8" fill="#5A524A">Strict $jsonSchema + indexes</text><text x="870.0" y="580" text-anchor="middle" font-size="10.8" fill="#5A524A">/uploads/{menu,models}</text>
+  </g>
+  <g>
+    <rect x="1050" y="506" width="255" height="118" rx="10" fill="#FCECE7" stroke="#C84B28" stroke-width="1.8"/>
+    <text x="1177.5" y="528" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">Atomic Cancellation</text>
+    <line x1="1064" y1="536" x2="1291" y2="536" stroke="#C84B28" stroke-width="0.8" opacity="0.5"/>
+    <text x="1177.5" y="550" text-anchor="middle" font-size="10.8" fill="#5A524A">Single Pending per order</text><text x="1177.5" y="565" text-anchor="middle" font-size="10.8" fill="#5A524A">Approve → status: Cancelled</text><text x="1177.5" y="580" text-anchor="middle" font-size="10.8" fill="#5A524A">Restore stock EXACTLY ONCE</text>
+  </g>
+  <g>
+    <rect x="120" y="690" width="215" height="96" rx="10" fill="#FFFFFF" stroke="#1F1A17" stroke-width="1.8"/>
+    <text x="227.5" y="712" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F1A17">Menu, Stock &amp; AR</text>
+    <line x1="134" y1="720" x2="321" y2="720" stroke="#1F1A17" stroke-width="0.8" opacity="0.5"/>
+    <text x="227.5" y="734" text-anchor="middle" font-size="10.8" fill="#5A524A">Drag-drop image upload</text><text x="227.5" y="749" text-anchor="middle" font-size="10.8" fill="#5A524A">Optional .glb 3D model</text><text x="227.5" y="764" text-anchor="middle" font-size="10.8" fill="#5A524A">Low-stock alerts</text>
+  </g>
+  <g>
+    <rect x="385" y="690" width="225" height="96" rx="10" fill="#FFFFFF" stroke="#1F1A17" stroke-width="1.8"/>
+    <text x="497.5" y="712" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F1A17">Vouchers &amp; QR Codes</text>
+    <line x1="399" y1="720" x2="596" y2="720" stroke="#1F1A17" stroke-width="0.8" opacity="0.5"/>
+    <text x="497.5" y="734" text-anchor="middle" font-size="10.8" fill="#5A524A">Create / pause promos</text><text x="497.5" y="749" text-anchor="middle" font-size="10.8" fill="#5A524A">Generate &amp; print table QRs</text>
+  </g>
+  <g>
+    <rect x="660" y="690" width="235" height="96" rx="10" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.8"/>
+    <text x="777.5" y="712" text-anchor="middle" font-size="12" font-weight="bold" fill="#2A225C">Order Processing</text>
+    <line x1="674" y1="720" x2="881" y2="720" stroke="#2A225C" stroke-width="0.8" opacity="0.5"/>
+    <text x="777.5" y="734" text-anchor="middle" font-size="10.8" fill="#5A524A">View AI/Cart/QR + notes</text><text x="777.5" y="749" text-anchor="middle" font-size="10.8" fill="#5A524A">Pending → Ready → Done</text>
+  </g>
+  <g>
+    <rect x="945" y="690" width="325" height="96" rx="10" fill="#FFFFFF" stroke="#1F1A17" stroke-width="1.8"/>
+    <text x="1107.5" y="712" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F1A17">Cancellations &amp; Reports</text>
+    <line x1="959" y1="720" x2="1256" y2="720" stroke="#1F1A17" stroke-width="0.8" opacity="0.5"/>
+    <text x="1107.5" y="734" text-anchor="middle" font-size="10.8" fill="#5A524A">Approve / Reject cancel requests</text><text x="1107.5" y="749" text-anchor="middle" font-size="10.8" fill="#5A524A">Daily/Monthly charts · SaaS plans</text>
+  </g>
+  <line x1="247" y1="197" x2="282" y2="197" stroke="#C84B28" stroke-width="1.8" marker-end="url(#arrow-saffron)"/>
+  <line x1="447" y1="197" x2="482" y2="197" stroke="#C84B28" stroke-width="1.8" marker-end="url(#arrow-saffron)"/>
+  <line x1="647" y1="197" x2="682" y2="197" stroke="#C84B28" stroke-width="1.8" marker-end="url(#arrow-saffron)"/>
+  <line x1="852" y1="197" x2="890" y2="197" stroke="#235D3F" stroke-width="1.8" marker-end="url(#arrow-herb)"/>
+  <line x1="1080" y1="197" x2="1118" y2="197" stroke="#C84B28" stroke-width="1.8" marker-end="url(#arrow-saffron)"/>
+  <line x1="365" y1="256" x2="248" y2="326" stroke="#2A225C" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-navy)"/>
+  <text x="306.5" y="284.0" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#2A225C">Ask AI</text>
+  <line x1="355" y1="382" x2="400" y2="382" stroke="#2A225C" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+  <line x1="635" y1="382" x2="682" y2="382" stroke="#C84B28" stroke-width="1.8" marker-end="url(#arrow-saffron)"/>
+  <line x1="907" y1="382" x2="955" y2="382" stroke="#235D3F" stroke-width="1.8" marker-end="url(#arrow-herb)"/>
+  <text x="931.0" y="375.0" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#235D3F">User Tap</text>
+  <line x1="767" y1="256" x2="560" y2="506" stroke="#235D3F" stroke-width="1.8" marker-end="url(#arrow-herb)"/>
+  <text x="663.5" y="374.0" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#235D3F">POST /orders</text>
+  <line x1="1075" y1="438" x2="635" y2="506" stroke="#235D3F" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-herb)"/>
+  <line x1="380" y1="565" x2="430" y2="565" stroke="#235D3F" stroke-width="1.8" marker-end="url(#arrow-herb)"/>
+  <line x1="690" y1="565" x2="740" y2="565" stroke="#235D3F" stroke-width="1.8" marker-end="url(#arrow-herb)"/>
+  <line x1="1217" y1="256" x2="1177" y2="506" stroke="#C84B28" stroke-width="1.8" marker-end="url(#arrow-saffron)"/>
+  <line x1="560" y1="624" x2="775" y2="690" stroke="#2A225C" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-navy)"/>
+  <text x="667.5" y="650.0" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#2A225C">Live Order</text>
+  <line x1="1177" y1="624" x2="1110" y2="690" stroke="#C84B28" stroke-width="1.8" marker-end="url(#arrow-saffron)"/>
+  <text x="1143.5" y="650.0" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#C84B28">Approve / Reject</text>
+  <line x1="775" y1="690" x2="960" y2="256" stroke="#235D3F" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-herb)"/>
+  <line x1="227" y1="690" x2="260" y2="624" stroke="#1F1A17" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+  <line x1="497" y1="690" x2="340" y2="624" stroke="#1F1A17" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+  <text x="690.0" y="830" text-anchor="middle" font-size="10.5" fill="#5A524A">Orderyar End-to-End User Flow Architecture  |  All pricing, stock deductions, vouchers, QR tokens &amp; cancellation approvals are strictly backend-enforced.</text>
+</svg>

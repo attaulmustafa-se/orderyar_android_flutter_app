@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Profile/local-demo permissions only: INTERNET + cleartext HTTP for local LAN FastAPI testing.
+         Production release builds inherit src/main/AndroidManifest.xml which enforces HTTPS-only. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="true" />
+</manifest>

@@ -1,0 +1,35 @@
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+**/*.apk
+**/*.aab
+**/*.sha1
+
+# Python (backend/)
+**/__pycache__/
+**/venv/
+**/.venv/
+
+# Node / Vite (admin_web/)
+**/node_modules/
+**/dist/
+**/dist-ssr/
+
+# Flutter / Dart / Android / iOS (customer_app/)
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/build/
+**/android/.gradle/
+**/android/key.properties
+**/*.jks
+**/*.keystore
+**/ios/Pods/

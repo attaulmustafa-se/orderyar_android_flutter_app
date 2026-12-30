@@ -1,0 +1,201 @@
+import apiClient from './client.js';
+
+export async function loginAdmin(payload) {
+  const { data } = await apiClient.post('/auth/login', payload);
+  return data;
+}
+
+export async function fetchCurrentUser() {
+  const { data } = await apiClient.get('/auth/me');
+  return data;
+}
+
+// Categories
+export async function fetchAllCategories() {
+  const { data } = await apiClient.get('/categories', { params: { active_only: false } });
+  return data;
+}
+export async function createCategory(payload) {
+  const { data } = await apiClient.post('/categories', payload);
+  return data;
+}
+export async function updateCategory(categoryId, payload) {
+  const { data } = await apiClient.patch(`/categories/${categoryId}`, payload);
+  return data;
+}
+export async function deleteCategory(categoryId) {
+  const { data } = await apiClient.delete(`/categories/${categoryId}`);
+  return data;
+}
+
+// Menu
+export async function fetchMenuItems() {
+  const { data } = await apiClient.get('/menu');
+  return data;
+}
+export async function fetchMenuItemById(itemId) {
+  const { data } = await apiClient.get(`/menu/${itemId}`);
+  return data;
+}
+export async function createMenuItem(payload) {
+  const { data } = await apiClient.post('/menu', payload);
+  return data;
+}
+export async function updateMenuItem(itemId, payload) {
+  const { data } = await apiClient.patch(`/menu/${itemId}`, payload);
+  return data;
+}
+export async function toggleMenuAvailability(itemId, isAvailable) {
+  const body = isAvailable !== undefined ? { is_available: isAvailable } : undefined;
+  const { data } = await apiClient.patch(`/menu/${itemId}/availability`, body);
+  return data;
+}
+export async function deleteMenuItem(itemId) {
+  const { data } = await apiClient.delete(`/menu/${itemId}`);
+  return data;
+}
+
+// Inventory
+export async function fetchInventory({ lowStockOnly = false } = {}) {
+  const { data } = await apiClient.get('/inventory', { params: { low_stock_only: lowStockOnly } });
+  return data;
+}
+export async function updateStock(menuItemId, payload) {
+  const { data } = await apiClient.patch(`/inventory/${menuItemId}`, payload);
+  return data;
+}
+
+// Orders
+export async function fetchAllOrders({ status, limit = 100 } = {}) {
+  const params = { limit };
+  if (status) params.status = status;
+  const { data } = await apiClient.get('/orders', { params });
+  return data;
+}
+export async function fetchOrderByRef(orderRef) {
+  const { data } = await apiClient.get(`/orders/${encodeURIComponent(orderRef)}`);
+  return data;
+}
+export async function updateOrderStatus(orderId, { status, note }) {
+  const { data } = await apiClient.patch(`/orders/${orderId}/status`, { status, note });
+  return data;
+}
+
+// Reports
+export async function fetchDailySales(days = 7) {
+  const { data } = await apiClient.get('/reports/daily-sales', { params: { days } });
+  return data;
+}
+export async function fetchMonthlySales(months = 6) {
+  const { data } = await apiClient.get('/reports/monthly-sales', { params: { months } });
+  return data;
+}
+export async function fetchTotalOrdersReport() {
+  const { data } = await apiClient.get('/reports/total-orders');
+  return data;
+}
+export async function fetchBestSellingItems(limit = 5) {
+  const { data } = await apiClient.get('/reports/best-selling-items', { params: { limit } });
+  return data;
+}
+
+// Simulated Subscription
+export async function fetchSubscriptionPlans() {
+  const { data } = await apiClient.get('/settings/plans');
+  return data;
+}
+export async function fetchCurrentSubscription() {
+  const { data } = await apiClient.get('/settings/subscription');
+  return data;
+}
+export async function updateSubscription(payload) {
+  const { data } = await apiClient.patch('/settings/subscription', payload);
+  return data;
+}
+
+// Restaurant Settings & Health
+export async function fetchRestaurantSettings() {
+  const { data } = await apiClient.get('/settings/restaurant');
+  return data;
+}
+export async function updateRestaurantSettings(payload) {
+  const { data } = await apiClient.patch('/settings/restaurant', payload);
+  return data;
+}
+export async function fetchApiHealth() {
+  const { data } = await apiClient.get('/health');
+  return data;
+}
+
+// Cancellation Requests
+export async function fetchCancellationRequests(status) {
+  const params = status ? { status } : undefined;
+  const { data } = await apiClient.get('/admin/cancellations', { params });
+  return data;
+}
+export async function approveCancellation(requestId, note) {
+  const { data } = await apiClient.patch(`/admin/cancellations/${requestId}/approve`, { note });
+  return data;
+}
+export async function rejectCancellation(requestId, note) {
+  const { data } = await apiClient.patch(`/admin/cancellations/${requestId}/reject`, { note });
+  return data;
+}
+
+// Vouchers
+export async function fetchAdminVouchers() {
+  const { data } = await apiClient.get('/admin/vouchers');
+  return data;
+}
+export async function createVoucher(payload) {
+  const { data } = await apiClient.post('/admin/vouchers', payload);
+  return data;
+}
+export async function updateVoucher(voucherId, payload) {
+  const { data } = await apiClient.patch(`/admin/vouchers/${voucherId}`, payload);
+  return data;
+}
+export async function deleteVoucher(voucherId) {
+  const { data } = await apiClient.delete(`/admin/vouchers/${voucherId}`);
+  return data;
+}
+
+// QR Codes
+export async function fetchAdminQRCodes() {
+  const { data } = await apiClient.get('/admin/qr');
+  return data;
+}
+export async function generateQRCode(payload) {
+  const { data } = await apiClient.post('/admin/qr/generate', payload);
+  return data;
+}
+export async function deactivateQRCode(qrId) {
+  const { data } = await apiClient.patch(`/admin/qr/${qrId}/deactivate`);
+  return data;
+}
+
+// Menu Image & Optional 3D/AR Model Uploads
+export async function uploadMenuImage(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await apiClient.post('/admin/uploads/menu-image', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}
+export async function deleteUploadedMenuImage(imageId) {
+  const { data } = await apiClient.delete(`/admin/uploads/menu-image/${imageId}`);
+  return data;
+}
+export async function uploadMenuModel(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await apiClient.post('/admin/uploads/menu-model', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}
+export async function deleteUploadedMenuModel(modelId) {
+  const { data } = await apiClient.delete(`/admin/uploads/menu-model/${modelId}`);
+  return data;
+}

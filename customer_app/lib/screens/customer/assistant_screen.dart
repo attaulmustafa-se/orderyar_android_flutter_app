@@ -1,0 +1,605 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+
+import '../../core/network/dio_client.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/agent_message.dart';
+import '../../models/order_draft.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/cart_provider.dart';
+import '../../providers/locale_provider.dart';
+import '../../providers/orders_provider.dart';
+import '../../services/agent_service.dart';
+import '../../widgets/chat/order_draft_card.dart';
+import '../../widgets/common/state_views.dart';
+
+/// Multilingual & Voice-Enabled AI Ordering Assistant (backend Gemini tool calling).
+/// Voice transcriptions ALWAYS populate the editable input field — never auto-ordering!
+class AssistantScreen extends StatefulWidget {
+  const AssistantScreen({super.key});
+
+  @override
+  State<AssistantScreen> createState() => _AssistantScreenState();
+}
+
+class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProviderStateMixin {
+  final _inputCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  final SpeechToText _speech = SpeechToText();
+
+  late final AnimationController _micPulse;
+  bool _speechReady = false;
+  bool _listening = false;
+  String? _detectedLocale;
+  String? _voiceNotice;
+
+  String _sessionId = '';
+  final List<AgentMessage> _messages = <AgentMessage>[];
+  OrderDraft? _activeDraft;
+  String? _loadedForUserId;
+  bool _loadingHistory = false;
+  bool _sending = false;
+  bool _confirming = false;
+  String? _apiError;
+
+  @override
+  void initState() {
+    super.initState();
+    _sessionId = _makeSessionId();
+    _micPulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  List<String> _promptsFor(String lang) {
+    if (lang == 'ur') {
+      return const <String>[
+        'مجھے دو زنگر برگر چاہئیں، ایک میں میونیز نہ ڈالیں، بجٹ 2000 روپے ہے۔',
+        'کون سے واؤچرز دستیاب ہیں؟',
+        '600 روپے سے کم میں اچھا کھانا تجویز کریں۔',
+      ];
+    }
+    if (lang == 'roman_ur') {
+      return const <String>[
+        'Mujhe do zinger burger chahiye, ek mein mayonnaise mat dalna, aur budget 2000 rupay hai.',
+        'Kya koi voucher ya discount available hai?',
+        '1000 rupay ke andar BBQ meal suggest karein.',
+      ];
+    }
+    return const <String>[
+      'I want two Zinger Burgers, no mayo in one, budget Rs. 2,000',
+      'What discount vouchers are available right now?',
+      'Suggest a filling meal for one person under Rs. 600',
+    ];
+  }
+
+  String _sessionKey(String userId) => 'orderyar_mob_agent_session_$userId';
+
+  Future<void> _restoreSessionIfNeeded(String userId) async {
+    if (_loadedForUserId == userId) return;
+    _loadedForUserId = userId;
+    final agentService = context.read<AgentService>();
+    setState(() => _loadingHistory = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_sessionKey(userId));
+      final id = (saved != null && saved.isNotEmpty) ? saved : _makeSessionId();
+      await prefs.setString(_sessionKey(userId), id);
+      _sessionId = id;
+      final session = await agentService.fetchSession(id);
+      if (mounted) {
+        setState(() {
+          _messages
+            ..clear()
+            ..addAll(session.messages);
+          _activeDraft =
+              session.draft?.status == 'awaiting_confirmation' ? session.draft : null;
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loadingHistory = false);
+    }
+  }
+
+  Future<void> _toggleVoice() async {
+    final localeProv = context.read<LocaleProvider>();
+    final s = localeProv.strings;
+
+    if (_listening) {
+      await _speech.stop();
+      _micPulse.stop();
+      setState(() => _listening = false);
+      return;
+    }
+
+    setState(() => _voiceNotice = null);
+    if (!_speechReady) {
+      try {
+        _speechReady = await _speech.initialize(
+          onError: (err) {
+            if (mounted) {
+              _micPulse.stop();
+              setState(() {
+                _listening = false;
+                _voiceNotice = 'Voice recognition error: ${err.errorMsg}. You can type instead.';
+              });
+            }
+          },
+          onStatus: (status) {
+            if (mounted && (status == 'done' || status == 'notListening')) {
+              _micPulse.stop();
+              setState(() => _listening = false);
+            }
+          },
+        );
+      } catch (_) {
+        _speechReady = false;
+      }
+    }
+
+    if (!_speechReady) {
+      if (mounted) setState(() => _voiceNotice = s.voiceUnavailable);
+      return;
+    }
+
+    // Choose Urdu locale when available on device; gracefully fall back to English
+    String? chosenLocaleId;
+    try {
+      final locales = await _speech.locales();
+      if (localeProv.code == 'ur' || localeProv.code == 'roman_ur') {
+        final urMatch = locales.where((l) => l.localeId.toLowerCase().startsWith('ur')).toList();
+        if (urMatch.isNotEmpty) {
+          chosenLocaleId = urMatch.first.localeId;
+        } else {
+          final enPk = locales.where((l) => l.localeId.toLowerCase().contains('en_pk')).toList();
+          chosenLocaleId = enPk.isNotEmpty ? enPk.first.localeId : 'en_US';
+          if (mounted) {
+            setState(() {
+              _voiceNotice =
+                  'Urdu speech pack not installed on this device — using English recognition fallback.';
+            });
+          }
+        }
+      } else {
+        chosenLocaleId = 'en_US';
+      }
+    } catch (_) {
+      chosenLocaleId = null;
+    }
+
+    setState(() {
+      _listening = true;
+      _detectedLocale = chosenLocaleId;
+    });
+    _micPulse.repeat(reverse: true);
+
+    await _speech.listen(
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        localeId: chosenLocaleId,
+      ),
+      onResult: (result) {
+        if (!mounted) return;
+        // Put recognized speech into the EDITABLE text box; NEVER auto-send or auto-confirm!
+        setState(() {
+          _inputCtrl.text = result.recognizedWords;
+          _inputCtrl.selection = TextSelection.fromPosition(
+            TextPosition(offset: _inputCtrl.text.length),
+          );
+        });
+      },
+    );
+  }
+
+  Future<void> _startNewChat() async {
+    final userId = context.read<AuthProvider>().user?.id;
+    final nextId = _makeSessionId();
+    if (userId != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_sessionKey(userId), nextId);
+    }
+    setState(() {
+      _sessionId = nextId;
+      _messages.clear();
+      _activeDraft = null;
+      _apiError = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    _speech.stop();
+    _micPulse.dispose();
+    _inputCtrl.dispose();
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
+
+  String _makeSessionId() {
+    final rand = Random().nextInt(99999).toString().padLeft(5, '0');
+    return 'mob-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}-$rand';
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _send([String? preset]) async {
+    final text = (preset ?? _inputCtrl.text).trim();
+    if (text.isEmpty || _sending) return;
+
+    if (_listening) {
+      await _speech.stop();
+      _micPulse.stop();
+      setState(() => _listening = false);
+    }
+
+    if (!mounted) return;
+    final localeCode = context.read<LocaleProvider>().code;
+    final cart = context.read<CartProvider>();
+    final agentService = context.read<AgentService>();
+
+    setState(() {
+      _apiError = null;
+      _sending = true;
+      _inputCtrl.clear();
+      _messages.add(AgentMessage(role: 'user', text: text, createdAt: DateTime.now()));
+    });
+    _scrollToBottom();
+
+    try {
+      final res = await agentService.sendMessage(
+        message: text,
+        sessionId: _sessionId,
+        language: localeCode,
+        orderType: cart.orderType,
+        tableNumber: cart.tableNumber,
+      );
+      final reply = res['reply']?.toString().trim() ?? '';
+      if (reply.isEmpty) {
+        throw Exception('Received an empty response from the AI ordering agent.');
+      }
+      final tools = (res['tools_used'] as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => e is Map<String, dynamic> ? (e['tool_name']?.toString() ?? '') : '')
+          .where((n) => n.isNotEmpty)
+          .toList();
+      final rawDraft = res['draft'] as Map<String, dynamic>?;
+      final parsedDraft = rawDraft != null ? OrderDraft.fromJson(rawDraft) : null;
+
+      if (mounted) {
+        setState(() {
+          _messages.add(
+            AgentMessage(
+              role: 'assistant',
+              text: reply,
+              createdAt: DateTime.now(),
+              toolsUsed: tools,
+            ),
+          );
+          _activeDraft =
+              parsedDraft?.status == 'awaiting_confirmation' ? parsedDraft : null;
+        });
+      }
+    } catch (err) {
+      if (mounted) setState(() => _apiError = DioClient.extractErrorMessage(err));
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+        _scrollToBottom();
+      }
+    }
+  }
+
+  Future<void> _confirmDraft() async {
+    if (_activeDraft == null || _confirming) return;
+    final cart = context.read<CartProvider>();
+    final agentService = context.read<AgentService>();
+    setState(() => _confirming = true);
+    try {
+      final order = await agentService.confirmDraft(
+        sessionId: _sessionId,
+        draftId: _activeDraft!.draftId,
+        orderType: _activeDraft!.orderType,
+        tableNumber: _activeDraft!.tableNumber ?? cart.tableNumber,
+        qrToken: cart.qrToken,
+        voucherCode: _activeDraft!.voucherCode,
+        notes: _activeDraft!.orderNotes,
+      );
+      if (mounted) {
+        setState(() => _activeDraft = null);
+        final ordersProvider = context.read<OrdersProvider>();
+        ordersProvider.recordConfirmedOrder(order);
+        ordersProvider.loadOrders(silent: true);
+        context.go('/order-confirmation', extra: order);
+      }
+    } catch (err) {
+      if (mounted) setState(() => _apiError = DioClient.extractErrorMessage(err));
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
+
+  Future<void> _cancelDraft() async {
+    try {
+      await context.read<AgentService>().discardDraft(_sessionId);
+      if (mounted) setState(() => _activeDraft = null);
+    } catch (err) {
+      if (mounted) setState(() => _apiError = DioClient.extractErrorMessage(err));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final localeProv = context.watch<LocaleProvider>();
+    final s = localeProv.strings;
+
+    if (!auth.isAuthenticated) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.aiTitle)),
+        body: EmptyStateView(
+          icon: Icons.auto_awesome_rounded,
+          title: 'Sign in to chat with Orderyar AI',
+          subtitle: 'Verified identity protects every budget draft and order confirmation.',
+          action: ElevatedButton(
+            onPressed: () => context.push('/login'),
+            child: Text(s.signIn),
+          ),
+        ),
+      );
+    }
+
+    if (auth.user != null && _loadedForUserId != auth.user!.id && !_loadingHistory) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && auth.user != null) {
+          _restoreSessionIfNeeded(auth.user!.id);
+        }
+      });
+    }
+
+    final prompts = _promptsFor(localeProv.code);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(s.aiTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text(
+              '${localeProv.displayName} · Voice & Gemini tool calling',
+              style: const TextStyle(fontSize: 11, color: AppTheme.muted, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'New chat',
+            onPressed: _startNewChat,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: ListView(
+              controller: _scrollCtrl,
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                if (_messages.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        children: <Widget>[
+                          Container(
+                            height: 52,
+                            width: 52,
+                            decoration: BoxDecoration(
+                              color: AppTheme.espresso,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.goldAccent),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(s.askAiBanner, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 6),
+                          Text(
+                            s.askAiSubtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12.5, color: AppTheme.muted),
+                          ),
+                          const SizedBox(height: 14),
+                          ...prompts.map(
+                            (p) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton(
+                                  onPressed: () => _send(p),
+                                  child: Text(p, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ..._messages.map(
+                  (msg) => Align(
+                    alignment: msg.isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
+                      child: Column(
+                        crossAxisAlignment:
+                            msg.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                            decoration: BoxDecoration(
+                              color: msg.isUser ? AppTheme.saffron : Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: msg.isUser ? null : Border.all(color: AppTheme.sandBorder),
+                            ),
+                            child: Text(
+                              msg.text,
+                              style: TextStyle(
+                                color: msg.isUser ? Colors.white : AppTheme.espresso,
+                                fontSize: 13.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          if (msg.toolsUsed.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Wrap(
+                                spacing: 6,
+                                children: msg.toolsUsed
+                                    .map(
+                                      (t) => Text(
+                                        '$t()',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.muted,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_sending)
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Checking live menu, stock & vouchers...',
+                        style: TextStyle(fontSize: 12, color: AppTheme.muted, fontStyle: FontStyle.italic),
+                      ),
+                    ),
+                  ),
+                if (_apiError != null)
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.amberSoft,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFF0D3A0)),
+                    ),
+                    child: Text(_apiError!, style: const TextStyle(fontSize: 12.5, color: Color(0xFF7A4B06))),
+                  ),
+                if (_activeDraft != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: OrderDraftCard(
+                      draft: _activeDraft!,
+                      confirming: _confirming,
+                      onConfirm: _confirmDraft,
+                      onCancel: _cancelDraft,
+                      onSelectAlternative: (alt) => _send('Please swap in ${alt.name} instead.'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (_voiceNotice != null)
+            Container(
+              width: double.infinity,
+              color: AppTheme.amberSoft,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Text(_voiceNotice!, style: const TextStyle(fontSize: 11.5, color: Color(0xFF7A4B06))),
+            ),
+          if (_listening)
+            Container(
+              width: double.infinity,
+              color: AppTheme.saffronSoft,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.graphic_eq_rounded, color: AppTheme.saffron, size: 16),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${s.listening}${_detectedLocale != null ? ' ($_detectedLocale)' : ''}',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.saffron),
+                  ),
+                ],
+              ),
+            ),
+          SafeArea(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: AppTheme.sandBorder)),
+              ),
+              child: Row(
+                children: <Widget>[
+                  AnimatedBuilder(
+                    animation: _micPulse,
+                    builder: (_, child) => Transform.scale(
+                      scale: _listening ? 1.0 + (_micPulse.value * 0.14) : 1.0,
+                      child: child,
+                    ),
+                    child: IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: _listening ? Colors.red.shade600 : AppTheme.sandSoft,
+                        foregroundColor: _listening ? Colors.white : AppTheme.espresso,
+                      ),
+                      tooltip: 'Voice order',
+                      onPressed: _sending ? null : _toggleVoice,
+                      icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, size: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _inputCtrl,
+                      minLines: 1,
+                      maxLines: 3,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: s.aiInputHint,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    style: IconButton.styleFrom(backgroundColor: AppTheme.saffron),
+                    onPressed: _sending ? null : () => _send(),
+                    icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

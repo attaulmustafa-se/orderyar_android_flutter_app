@@ -1,0 +1,64 @@
+"""Authentication business logic service."""
+
+from typing import Any
+
+from pymongo.database import Database
+
+from app.core.security import (
+    AuthenticationError,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
+from app.models.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.models.user import UserResponse
+from app.repositories import user_repo
+from app.utils.constants import LanguageCode, UserRole
+
+
+def to_user_response(doc: dict[str, Any]) -> UserResponse:
+    """Convert a MongoDB user document into a public-safe UserResponse."""
+    raw_lang = doc.get("preferred_language", LanguageCode.EN.value)
+    try:
+        lang = LanguageCode(raw_lang)
+    except ValueError:
+        lang = LanguageCode.EN
+    return UserResponse(
+        id=str(doc["_id"]),
+        name=doc["name"],
+        email=doc["email"],
+        phone=doc.get("phone"),
+        role=UserRole(doc["role"]),
+        preferred_language=lang,
+        is_active=bool(doc.get("is_active", True)),
+        created_at=doc["created_at"],
+        updated_at=doc["updated_at"],
+    )
+
+
+def register_customer(payload: RegisterRequest, db: Database | None = None) -> TokenResponse:
+    """Register a new customer account (never allows self-assignment of admin role)."""
+    password_hash = hash_password(payload.password)
+    user_doc = user_repo.create_user(
+        name=payload.name,
+        email=payload.email,
+        phone=payload.phone,
+        password_hash=password_hash,
+        role=UserRole.CUSTOMER,
+        is_active=True,
+        db=db,
+    )
+    token = create_access_token(subject=str(user_doc["_id"]), role=user_doc["role"])
+    return TokenResponse(access_token=token, user=to_user_response(user_doc))
+
+
+def login_user(payload: LoginRequest, db: Database | None = None) -> TokenResponse:
+    """Authenticate a user by email/password and issue a signed JWT."""
+    user_doc = user_repo.get_user_by_email(payload.email, db=db)
+    if user_doc is None or not verify_password(payload.password, user_doc["password_hash"]):
+        raise AuthenticationError("Invalid email or password.")
+    if not user_doc.get("is_active", False):
+        raise AuthenticationError("User account is inactive.")
+
+    token = create_access_token(subject=str(user_doc["_id"]), role=user_doc["role"])
+    return TokenResponse(access_token=token, user=to_user_response(user_doc))
