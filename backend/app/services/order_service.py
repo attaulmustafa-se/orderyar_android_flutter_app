@@ -49,6 +49,7 @@ def to_order_response(doc: dict[str, Any]) -> OrderResponse:
                 quantity=int(item["quantity"]),
                 line_total=float(item["line_total"]),
                 notes=item.get("notes"),
+                selected_addons=list(item.get("selected_addons") or []),
             )
             for item in doc["items"]
         ],
@@ -88,18 +89,28 @@ def _generate_order_number() -> str:
 
 
 def _consolidate_items(payload: OrderCreateRequest) -> list[dict[str, Any]]:
-    """Merge duplicate menu_item_id lines while preserving combined item-level notes."""
+    """Merge duplicate menu_item_id lines while preserving combined notes and selected addons."""
     merged_qty: dict[str, int] = defaultdict(int)
     merged_notes: dict[str, list[str]] = defaultdict(list)
+    merged_addons: dict[str, list[dict[str, str]]] = defaultdict(list)
+    seen_addons: dict[str, set[tuple[str, str]]] = defaultdict(set)
     for item in payload.items:
         merged_qty[item.menu_item_id] += int(item.quantity)
         if item.notes and item.notes.strip():
             merged_notes[item.menu_item_id].append(item.notes.strip()[:200])
+        for addon in item.selected_addons or []:
+            key = (addon.group_name.strip().lower(), addon.option_name.strip().lower())
+            if key[0] and key[1] and key not in seen_addons[item.menu_item_id]:
+                seen_addons[item.menu_item_id].add(key)
+                merged_addons[item.menu_item_id].append(
+                    {"group_name": addon.group_name.strip(), "option_name": addon.option_name.strip()}
+                )
     return [
         {
             "menu_item_id": item_id,
             "quantity": qty,
             "notes": "; ".join(merged_notes[item_id])[:200] if merged_notes.get(item_id) else None,
+            "selected_addons": merged_addons.get(item_id, []),
         }
         for item_id, qty in merged_qty.items()
     ]

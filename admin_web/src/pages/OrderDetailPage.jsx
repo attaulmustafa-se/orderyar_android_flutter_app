@@ -146,6 +146,19 @@ export default function OrderDetailPage() {
                       {item.quantity} × {item.name}
                     </p>
                     <p className="text-xs text-[#6E6259]">{formatPKR(item.unit_price)} each</p>
+                    {Array.isArray(item.selected_addons) && item.selected_addons.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {item.selected_addons.map((addon, aIdx) => (
+                          <span
+                            key={aIdx}
+                            className="inline-block rounded-md bg-[#FAF3E8] border border-[#EFEAE2] px-1.5 py-0.5 text-[11px] font-medium text-[#5A4F47]"
+                          >
+                            + {addon.option_name}
+                            {Number(addon.extra_price) > 0 ? ` (${formatPKR(addon.extra_price)})` : ''}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {item.notes && (
                       <p className="mt-1 inline-block rounded-lg bg-[#FCECE7] px-2 py-0.5 text-xs font-medium text-[#A93B1D]">
                         Note: {item.notes}

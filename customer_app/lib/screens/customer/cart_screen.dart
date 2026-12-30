@@ -234,9 +234,36 @@ class _CartScreenState extends State<CartScreen> {
                                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                                       ),
                                       Text(
-                                        AppFormatters.formatPkr(entry.menuItem.price),
+                                        AppFormatters.formatPkr(entry.unitPrice),
                                         style: const TextStyle(color: AppTheme.muted, fontSize: 12),
                                       ),
+                                      if (entry.selectedAddons.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 3),
+                                          child: Wrap(
+                                            spacing: 4,
+                                            runSpacing: 3,
+                                            children: entry.selectedAddons
+                                                .map(
+                                                  (a) => Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                    decoration: BoxDecoration(
+                                                      color: AppTheme.sandSoft,
+                                                      borderRadius: BorderRadius.circular(6),
+                                                    ),
+                                                    child: Text(
+                                                      '+${a['option_name']}${(a['extra_price'] as num? ?? 0) > 0 ? ' (Rs. ${(a['extra_price'] as num).toStringAsFixed(0)})' : ''}',
+                                                      style: const TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight: FontWeight.w600,
+                                                        color: AppTheme.espresso,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                )
+                                                .toList(),
+                                          ),
+                                        ),
                                       if (issue != null)
                                         Text(
                                           issue,

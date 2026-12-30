@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Box, CheckCircle2, ImagePlus, RefreshCw, Save, Trash2, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Box, CheckCircle2, Flame, ImagePlus, Plus, RefreshCw, Save, Trash2, UploadCloud } from 'lucide-react';
 import {
   createMenuItem,
   fetchAllCategories,
@@ -24,6 +24,8 @@ const INITIAL = {
   ar_enabled: false,
   model_3d_url: '',
   model_3d_id: null,
+  has_spice_level: false,
+  addon_groups: [],
   tags: '',
   prep_time_minutes: '15',
   is_available: true,
@@ -31,6 +33,94 @@ const INITIAL = {
   low_stock_threshold: '5',
   unit: 'serving',
 };
+
+const ADDON_PRESETS = {
+  pizza: [
+    {
+      name: 'Extra Toppings',
+      selection_type: 'multi',
+      options: [
+        { name: 'Extra Cheese', extra_price: 150 },
+        { name: 'Black Olives', extra_price: 80 },
+        { name: 'Jalapenos', extra_price: 70 },
+        { name: 'Mushrooms', extra_price: 100 },
+        { name: 'Chicken Tikka Chunks', extra_price: 180 },
+      ],
+    },
+    {
+      name: 'Fries & Sides',
+      selection_type: 'multi',
+      options: [
+        { name: 'Plain Fries', extra_price: 180 },
+        { name: 'Masala Fries', extra_price: 220 },
+        { name: 'Garlic Dip', extra_price: 60 },
+      ],
+    },
+    {
+      name: 'Beverage',
+      selection_type: 'single',
+      options: [
+        { name: 'Soft Drink (345ml)', extra_price: 130 },
+        { name: 'Mineral Water (500ml)', extra_price: 80 },
+        { name: 'Fresh Lime', extra_price: 150 },
+      ],
+    },
+  ],
+  burger: [
+    {
+      name: 'Fries & Sides',
+      selection_type: 'multi',
+      options: [
+        { name: 'Plain Fries', extra_price: 180 },
+        { name: 'Masala Fries', extra_price: 220 },
+        { name: 'Loaded Cheese Fries', extra_price: 350 },
+        { name: 'Coleslaw', extra_price: 90 },
+      ],
+    },
+    {
+      name: 'Beverage',
+      selection_type: 'single',
+      options: [
+        { name: 'Soft Drink (345ml)', extra_price: 130 },
+        { name: 'Mineral Water (500ml)', extra_price: 80 },
+        { name: 'Fresh Lime', extra_price: 150 },
+      ],
+    },
+  ],
+  desi: [
+    {
+      name: 'Beverage',
+      selection_type: 'single',
+      options: [
+        { name: 'Mint Margarita', extra_price: 220 },
+        { name: 'Sweet Lassi', extra_price: 240 },
+        { name: 'Soft Drink (345ml)', extra_price: 130 },
+        { name: 'Mineral Water (500ml)', extra_price: 80 },
+      ],
+    },
+    {
+      name: 'Chutney & Raita',
+      selection_type: 'multi',
+      options: [
+        { name: 'Mint Chutney', extra_price: 60 },
+        { name: 'Zeera Raita', extra_price: 120 },
+        { name: 'Tamarind (Imli) Chutney', extra_price: 70 },
+        { name: 'Fresh Salad', extra_price: 100 },
+      ],
+    },
+  ],
+};
+
+function cloneGroups(groups) {
+  return (groups || []).map((g) => ({
+    name: g.name || '',
+    selection_type: g.selection_type === 'single' ? 'single' : 'multi',
+    options: (g.options || []).map((o) => ({
+      name: o.name || '',
+      extra_price: o.extra_price ?? 0,
+    })),
+  }));
+}
 
 export default function MenuItemFormPage() {
   const { id } = useParams();
@@ -71,6 +161,8 @@ export default function MenuItemFormPage() {
             ar_enabled: Boolean(item.ar_enabled),
             model_3d_url: item.model_3d_url || '',
             model_3d_id: item.model_3d_id || null,
+            has_spice_level: Boolean(item.has_spice_level),
+            addon_groups: cloneGroups(item.addon_groups),
             tags: (item.tags || []).join(', '),
             prep_time_minutes: String(item.prep_time_minutes ?? 15),
             is_available: Boolean(item.is_available),
@@ -180,11 +272,98 @@ export default function MenuItemFormPage() {
     }
   };
 
+  const applyAddonPreset = (presetKey) => {
+    const template = ADDON_PRESETS[presetKey];
+    if (!template) return;
+    setForm((p) => {
+      const existingNames = new Set((p.addon_groups || []).map((g) => g.name.trim().toLowerCase()));
+      const additions = cloneGroups(template).filter(
+        (g) => !existingNames.has(g.name.trim().toLowerCase()),
+      );
+      if (additions.length === 0) {
+        toast.info('Those preset groups are already added — edit or delete them below.');
+        return p;
+      }
+      return { ...p, addon_groups: [...(p.addon_groups || []), ...additions] };
+    });
+  };
+
+  const addCustomGroup = () => {
+    setForm((p) => ({
+      ...p,
+      addon_groups: [
+        ...(p.addon_groups || []),
+        { name: '', selection_type: 'multi', options: [{ name: '', extra_price: 0 }] },
+      ],
+    }));
+  };
+
+  const updateGroup = (gIdx, patch) => {
+    setForm((p) => ({
+      ...p,
+      addon_groups: p.addon_groups.map((g, i) => (i === gIdx ? { ...g, ...patch } : g)),
+    }));
+  };
+
+  const removeGroup = (gIdx) => {
+    setForm((p) => ({
+      ...p,
+      addon_groups: p.addon_groups.filter((_, i) => i !== gIdx),
+    }));
+  };
+
+  const addOption = (gIdx) => {
+    setForm((p) => ({
+      ...p,
+      addon_groups: p.addon_groups.map((g, i) =>
+        i === gIdx
+          ? { ...g, options: [...(g.options || []), { name: '', extra_price: 0 }] }
+          : g,
+      ),
+    }));
+  };
+
+  const updateOption = (gIdx, oIdx, patch) => {
+    setForm((p) => ({
+      ...p,
+      addon_groups: p.addon_groups.map((g, i) =>
+        i === gIdx
+          ? {
+              ...g,
+              options: g.options.map((o, j) => (j === oIdx ? { ...o, ...patch } : o)),
+            }
+          : g,
+      ),
+    }));
+  };
+
+  const removeOption = (gIdx, oIdx) => {
+    setForm((p) => ({
+      ...p,
+      addon_groups: p.addon_groups.map((g, i) =>
+        i === gIdx ? { ...g, options: g.options.filter((_, j) => j !== oIdx) } : g,
+      ),
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setError('');
     try {
+      const cleanedAddonGroups = (form.addon_groups || [])
+        .map((g) => ({
+          name: (g.name || '').trim(),
+          selection_type: g.selection_type === 'single' ? 'single' : 'multi',
+          options: (g.options || [])
+            .map((o) => ({
+              name: (o.name || '').trim(),
+              extra_price: Math.max(0, Number(o.extra_price) || 0),
+            }))
+            .filter((o) => o.name.length > 0),
+        }))
+        .filter((g) => g.name.length > 0 && g.options.length > 0);
+
       const base = {
         name: form.name.trim(),
         description: form.description.trim(),
@@ -195,6 +374,8 @@ export default function MenuItemFormPage() {
         ar_enabled: Boolean(form.ar_enabled && form.model_3d_url.trim()),
         model_3d_url: form.model_3d_url.trim() || null,
         model_3d_id: form.model_3d_id || null,
+        has_spice_level: Boolean(form.has_spice_level),
+        addon_groups: cleanedAddonGroups,
         tags: form.tags
           .split(',')
           .map((t) => t.trim())
@@ -459,6 +640,125 @@ export default function MenuItemFormPage() {
                 placeholder="Optional direct .glb / .gltf URL (leave empty if not using AR)"
                 className="w-full rounded-xl border border-[#E6DFD5] bg-white px-3.5 py-2 text-xs focus:border-[#C84B28] focus:outline-none"
               />
+            </div>
+
+            {/* Dish Customization & Paid Add-On Groups (Admin Controlled) */}
+            <div className="sm:col-span-2 rounded-2xl border border-[#E6DFD5] bg-[#FAF8F5] p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FCECE7] text-[#C84B28]">
+                    <Flame className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-[#1F1A17]">Customization &amp; Paid Add-Ons</p>
+                    <p className="text-xs text-[#6E6259]">
+                      Control whether this dish offers spice levels and build custom add-on checklists or choices with extra PKR prices.
+                    </p>
+                  </div>
+                </div>
+                <label className="inline-flex items-center gap-2 rounded-xl border border-[#E6DFD5] bg-white px-3 py-2 text-xs font-semibold text-[#1F1A17] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.has_spice_level)}
+                    onChange={(e) => setForm((p) => ({ ...p, has_spice_level: e.target.checked }))}
+                    className="h-4 w-4 accent-[#C84B28]"
+                  />
+                  Enable Spice Level Selector (Mild / Medium / Lahori Hot)
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#6E6259] mr-1">
+                  Quick editable presets:
+                </span>
+                <Button type="button" variant="outline" size="sm" onClick={() => applyAddonPreset('pizza')}>
+                  <Plus className="h-3.5 w-3.5" /> Pizza Presets
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => applyAddonPreset('burger')}>
+                  <Plus className="h-3.5 w-3.5" /> Burger Presets
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => applyAddonPreset('desi')}>
+                  <Plus className="h-3.5 w-3.5" /> Desi Presets
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={addCustomGroup}>
+                  <Plus className="h-3.5 w-3.5" /> Custom Group
+                </Button>
+              </div>
+
+              {(form.addon_groups || []).length === 0 ? (
+                <p className="rounded-xl border border-dashed border-[#D8CFC3] bg-white px-4 py-3 text-xs text-[#6E6259]">
+                  No add-on groups configured for this dish yet. Use a preset button above or add a custom group — every group and option can be edited or deleted anytime.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {form.addon_groups.map((grp, gIdx) => (
+                    <div key={gIdx} className="rounded-xl border border-[#E6DFD5] bg-white p-4 space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          value={grp.name}
+                          onChange={(e) => updateGroup(gIdx, { name: e.target.value })}
+                          placeholder="Group name (e.g. Extra Toppings, Fries & Sides, Beverage, Chutney)"
+                          className="flex-1 min-w-[200px] rounded-xl border border-[#E6DFD5] px-3 py-2 text-xs font-semibold focus:border-[#C84B28] focus:outline-none"
+                        />
+                        <select
+                          value={grp.selection_type}
+                          onChange={(e) => updateGroup(gIdx, { selection_type: e.target.value })}
+                          className="rounded-xl border border-[#E6DFD5] bg-white px-3 py-2 text-xs font-medium focus:border-[#C84B28] focus:outline-none"
+                        >
+                          <option value="multi">Checklist (Multi-select)</option>
+                          <option value="single">Single Choice (Radio)</option>
+                        </select>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeGroup(gIdx)}
+                          aria-label={`Delete group ${grp.name || gIdx + 1}`}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      </div>
+
+                      <div className="space-y-2 pl-2 border-l-2 border-[#EFEAE2]">
+                        {(grp.options || []).map((opt, oIdx) => (
+                          <div key={oIdx} className="flex flex-wrap items-center gap-2">
+                            <input
+                              value={opt.name}
+                              onChange={(e) => updateOption(gIdx, oIdx, { name: e.target.value })}
+                              placeholder="Option name (e.g. Extra Cheese)"
+                              className="flex-1 min-w-[160px] rounded-lg border border-[#E6DFD5] px-3 py-1.5 text-xs focus:border-[#C84B28] focus:outline-none"
+                            />
+                            <div className="flex items-center gap-1 rounded-lg border border-[#E6DFD5] px-2.5 py-1.5 bg-[#FAF8F5]">
+                              <span className="text-[11px] font-semibold text-[#6E6259]">+ Rs.</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={opt.extra_price}
+                                onChange={(e) =>
+                                  updateOption(gIdx, oIdx, { extra_price: e.target.value })
+                                }
+                                className="w-20 bg-transparent text-xs font-semibold text-[#1F1A17] focus:outline-none"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeOption(gIdx, oIdx)}
+                              className="rounded-lg p-1.5 text-[#6E6259] hover:bg-red-50 hover:text-red-600"
+                              aria-label={`Delete option ${opt.name || oIdx + 1}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <Button type="button" variant="ghost" size="sm" onClick={() => addOption(gIdx)}>
+                          <Plus className="h-3.5 w-3.5" /> Add Option
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>

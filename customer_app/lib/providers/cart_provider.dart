@@ -141,11 +141,19 @@ class CartProvider extends ChangeNotifier {
   }
 
   /// Adds an item capped to its live stock quantity. Returns false if unavailable.
-  bool addItem(MenuItem menuItem, {int quantity = 1, String? notes}) {
+  bool addItem(
+    MenuItem menuItem, {
+    int quantity = 1,
+    String? notes,
+    List<Map<String, dynamic>> selectedAddons = const <Map<String, dynamic>>[],
+  }) {
     if (!menuItem.canOrder || quantity <= 0) return false;
     final cleanNote = (notes != null && notes.trim().isNotEmpty)
         ? notes.trim().substring(0, notes.trim().length.clamp(0, 200))
         : null;
+    final cleanAddons = selectedAddons
+        .map((a) => Map<String, dynamic>.from(a))
+        .toList();
     final idx = _items.indexWhere((e) => e.menuItem.id == menuItem.id);
     final maxStock = menuItem.stockQuantity ?? 99;
     if (idx >= 0) {
@@ -154,6 +162,7 @@ class CartProvider extends ChangeNotifier {
         menuItem: menuItem,
         quantity: nextQty,
         notes: cleanNote ?? _items[idx].notes,
+        selectedAddons: cleanAddons.isNotEmpty ? cleanAddons : _items[idx].selectedAddons,
       );
     } else {
       _items.add(
@@ -161,6 +170,7 @@ class CartProvider extends ChangeNotifier {
           menuItem: menuItem,
           quantity: quantity.clamp(1, maxStock),
           notes: cleanNote,
+          selectedAddons: cleanAddons,
         ),
       );
     }
@@ -222,11 +232,13 @@ class CartProvider extends ChangeNotifier {
         lowStockThreshold: current.menuItem.lowStockThreshold,
         arEnabled: current.menuItem.arEnabled,
         model3dUrl: current.menuItem.model3dUrl,
+        hasSpiceLevel: current.menuItem.hasSpiceLevel,
+        addonGroups: current.menuItem.addonGroups,
         tags: current.menuItem.tags,
         prepTimeMinutes: current.menuItem.prepTimeMinutes,
       );
       _items[i] = current.copyWith(menuItem: refreshed);
-      verifiedSum += livePrice * _items[i].quantity;
+      verifiedSum += _items[i].lineTotal;
     }
     _backendSubtotal = double.parse(verifiedSum.toStringAsFixed(2));
     _backendVerified = true;

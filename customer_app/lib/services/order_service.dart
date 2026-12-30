@@ -52,6 +52,15 @@ class OrderService {
                 'menu_item_id': item.menuItem.id,
                 'quantity': item.quantity,
                 if (item.notes != null && item.notes!.trim().isNotEmpty) 'notes': item.notes!.trim(),
+                if (item.selectedAddons.isNotEmpty)
+                  'selected_addons': item.selectedAddons
+                      .map(
+                        (a) => <String, String>{
+                          'group_name': a['group_name'].toString(),
+                          'option_name': a['option_name'].toString(),
+                        },
+                      )
+                      .toList(),
               },
             )
             .toList(),

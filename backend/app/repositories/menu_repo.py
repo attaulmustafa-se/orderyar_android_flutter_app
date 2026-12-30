@@ -240,6 +240,30 @@ def update_menu_item(
             clean_updates["prep_time_minutes"] = int(value)
         elif key == "is_available":
             clean_updates["is_available"] = bool(value)
+        elif key == "has_spice_level":
+            clean_updates["has_spice_level"] = bool(value)
+        elif key == "addon_groups":
+            clean_groups: list[dict[str, Any]] = []
+            for grp in value:
+                gname = str(grp.get("name", "")).strip()
+                if not gname:
+                    continue
+                sel_type = "single" if grp.get("selection_type") == "single" else "multi"
+                clean_opts: list[dict[str, Any]] = []
+                for opt in grp.get("options") or []:
+                    oname = str(opt.get("name", "")).strip()
+                    if not oname:
+                        continue
+                    clean_opts.append(
+                        {
+                            "name": oname,
+                            "extra_price": round(max(0.0, float(opt.get("extra_price", 0.0))), 2),
+                        }
+                    )
+                clean_groups.append(
+                    {"name": gname, "selection_type": sel_type, "options": clean_opts}
+                )
+            clean_updates["addon_groups"] = clean_groups
 
     clean_updates["updated_at"] = utc_now()
     try:

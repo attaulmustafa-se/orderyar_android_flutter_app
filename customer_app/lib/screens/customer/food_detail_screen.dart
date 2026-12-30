@@ -13,7 +13,7 @@ import '../../services/order_service.dart';
 import '../../widgets/common/dish_image.dart';
 import '../../widgets/common/state_views.dart';
 
-/// Stitch-styled Dish Details Screen with floating hero pills, Spice Level selector, Kitchen Note & View in 3D.
+/// Stitch-styled Dish Details Screen with floating hero pills, admin-configured Spice Level, Add-Ons, Note & View in 3D.
 class FoodDetailScreen extends StatefulWidget {
   const FoodDetailScreen({super.key, required this.itemId});
 
@@ -27,11 +27,45 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   final TextEditingController _noteCtrl = TextEditingController();
   MenuItem? _item;
   String _spiceLevel = 'Medium';
+  /// Maps group name -> set of selected option names (works for both multi checklists and single choices).
+  final Map<String, Set<String>> _selectedAddons = <String, Set<String>>{};
   int _qty = 1;
   bool _loading = true;
   String? _error;
 
   static const List<String> _spiceLevels = <String>['Mild', 'Medium', 'Lahori Hot'];
+
+  List<Map<String, dynamic>> _buildSelectedAddonPayload(MenuItem item) {
+    final result = <Map<String, dynamic>>[];
+    for (final group in item.addonGroups) {
+      final chosen = _selectedAddons[group.name];
+      if (chosen == null || chosen.isEmpty) continue;
+      for (final opt in group.options) {
+        if (chosen.contains(opt.name)) {
+          result.add(<String, dynamic>{
+            'group_name': group.name,
+            'option_name': opt.name,
+            'extra_price': opt.extraPrice,
+          });
+        }
+      }
+    }
+    return result;
+  }
+
+  double _addonsUnitExtra(MenuItem item) {
+    double sum = 0;
+    for (final group in item.addonGroups) {
+      final chosen = _selectedAddons[group.name];
+      if (chosen == null || chosen.isEmpty) continue;
+      for (final opt in group.options) {
+        if (chosen.contains(opt.name)) {
+          sum += opt.extraPrice;
+        }
+      }
+    }
+    return sum;
+  }
 
   @override
   void initState() {
@@ -76,6 +110,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             lowStockThreshold: dish.lowStockThreshold,
             arEnabled: dish.arEnabled,
             model3dUrl: dish.model3dUrl,
+            hasSpiceLevel: dish.hasSpiceLevel,
+            addonGroups: dish.addonGroups,
             tags: dish.tags,
             prepTimeMinutes: dish.prepTimeMinutes,
           );
@@ -267,59 +303,192 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                     style: TextStyle(fontSize: 14.5, color: muted, height: 1.5),
                   ),
                   if (item.canOrder) ...<Widget>[
-                    const SizedBox(height: 18),
-                    // Stitch Spice Level Selector Card
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: cardBg,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: borderClr),
-                        boxShadow: AppTheme.softShadow(isDark),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text('Spice Level', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ink)),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: _spiceLevels.map((lvl) {
-                              final selected = _spiceLevel == lvl;
-                              return Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(right: lvl == _spiceLevels.last ? 0 : 8),
-                                  child: InkWell(
-                                    onTap: () => setState(() => _spiceLevel = lvl),
-                                    borderRadius: BorderRadius.circular(99),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 160),
-                                      padding: const EdgeInsets.symmetric(vertical: 10),
-                                      decoration: BoxDecoration(
-                                        color: selected
-                                            ? AppTheme.saffron
-                                            : (isDark ? AppTheme.darkContainer : AppTheme.sandSoft),
-                                        borderRadius: BorderRadius.circular(99),
-                                      ),
-                                      child: Text(
-                                        lvl,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: selected ? Colors.white : (isDark ? AppTheme.darkText : AppTheme.espresso),
+                    if (item.hasSpiceLevel) ...<Widget>[
+                      const SizedBox(height: 18),
+                      // Stitch Spice Level Selector Card (only when enabled by Admin)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: borderClr),
+                          boxShadow: AppTheme.softShadow(isDark),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text('Spice Level', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ink)),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: _spiceLevels.map((lvl) {
+                                final selected = _spiceLevel == lvl;
+                                return Expanded(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(right: lvl == _spiceLevels.last ? 0 : 8),
+                                    child: InkWell(
+                                      onTap: () => setState(() => _spiceLevel = lvl),
+                                      borderRadius: BorderRadius.circular(99),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 160),
+                                        padding: const EdgeInsets.symmetric(vertical: 10),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? AppTheme.saffron
+                                              : (isDark ? AppTheme.darkContainer : AppTheme.sandSoft),
+                                          borderRadius: BorderRadius.circular(99),
+                                        ),
+                                        child: Text(
+                                          lvl,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: selected ? Colors.white : (isDark ? AppTheme.darkText : AppTheme.espresso),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
+                    // Admin-configured Add-On Groups (checklists & single choices)
+                    ...item.addonGroups.map((group) {
+                      final chosenSet = _selectedAddons[group.name] ?? const <String>{};
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: borderClr),
+                            boxShadow: AppTheme.softShadow(isDark),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      group.name,
+                                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ink),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? AppTheme.darkContainer : AppTheme.sandSoft,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      group.isMulti ? 'Select any' : 'Optional · Pick 1',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ...group.options.map((opt) {
+                                final isChecked = chosenSet.contains(opt.name);
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () {
+                                    setState(() {
+                                      final next = Set<String>.from(_selectedAddons[group.name] ?? <String>{});
+                                      if (group.isMulti) {
+                                        if (isChecked) {
+                                          next.remove(opt.name);
+                                        } else {
+                                          next.add(opt.name);
+                                        }
+                                      } else {
+                                        if (isChecked) {
+                                          next.clear();
+                                        } else {
+                                          next
+                                            ..clear()
+                                            ..add(opt.name);
+                                        }
+                                      }
+                                      _selectedAddons[group.name] = next;
+                                    });
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 140),
+                                    margin: const EdgeInsets.symmetric(vertical: 3),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                                    decoration: BoxDecoration(
+                                      color: isChecked
+                                          ? (isDark
+                                              ? AppTheme.saffron.withValues(alpha: 0.22)
+                                              : AppTheme.sandSoft)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: isChecked ? AppTheme.saffron : borderClr.withValues(alpha: 0.6),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        Icon(
+                                          group.isMulti
+                                              ? (isChecked
+                                                  ? Icons.check_box_rounded
+                                                  : Icons.check_box_outline_blank_rounded)
+                                              : (isChecked
+                                                  ? Icons.radio_button_checked_rounded
+                                                  : Icons.radio_button_unchecked_rounded),
+                                          size: 20,
+                                          color: isChecked ? AppTheme.saffron : muted,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            opt.name,
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: isChecked ? FontWeight.w700 : FontWeight.w500,
+                                              color: ink,
+                                            ),
+                                          ),
+                                        ),
+                                        if (opt.extraPrice > 0)
+                                          Text(
+                                            '+ ${AppFormatters.formatPkr(opt.extraPrice)}',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: isDark ? AppTheme.amberWarm : AppTheme.crimsonPrice,
+                                            ),
+                                          )
+                                        else
+                                          Text(
+                                            'Free',
+                                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: muted),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
                     const SizedBox(height: 14),
-                    // Stitch Kitchen Note Card
+                    // Stitch Note Card
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -331,7 +500,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('Kitchen Note', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ink)),
+                          Text('Note', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ink)),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _noteCtrl,
@@ -404,19 +573,26 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                         onPressed: () {
                           final rawNote = _noteCtrl.text.trim();
                           final noteParts = <String>[
-                            'Spice: $_spiceLevel',
+                            if (item.hasSpiceLevel) 'Spice: $_spiceLevel',
                             if (rawNote.isNotEmpty) rawNote,
                           ];
+                          final addonsPayload = _buildSelectedAddonPayload(item);
                           context.read<CartProvider>().addItem(
                                 item,
                                 quantity: _qty,
-                                notes: noteParts.join(' · '),
+                                notes: noteParts.isNotEmpty ? noteParts.join(' · ') : null,
+                                selectedAddons: addonsPayload,
                               );
+                          final extras = <String>[
+                            if (item.hasSpiceLevel) _spiceLevel,
+                            if (addonsPayload.isNotEmpty) '${addonsPayload.length} add-on${addonsPayload.length > 1 ? 's' : ''}',
+                          ];
+                          final extraSuffix = extras.isNotEmpty ? ' (${extras.join(', ')})' : '';
                           ScaffoldMessenger.of(context)
                             ..hideCurrentSnackBar()
                             ..showSnackBar(
                               SnackBar(
-                                content: Text('Added $_qty × ${item.name} ($_spiceLevel)'),
+                                content: Text('Added $_qty × ${item.name}$extraSuffix'),
                                 action: SnackBarAction(
                                   label: 'Cart',
                                   textColor: AppTheme.amberWarm,
@@ -425,7 +601,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                               ),
                             );
                         },
-                        child: Text('${s.addToCart} · ${AppFormatters.formatPkr(item.price * _qty)}'),
+                        child: Text(
+                          '${s.addToCart} · ${AppFormatters.formatPkr((item.price + _addonsUnitExtra(item)) * _qty)}',
+                        ),
                       ),
                     ),
                   ],

@@ -7,6 +7,7 @@ class OrderItemSnapshot {
     required this.quantity,
     required this.lineTotal,
     this.notes,
+    this.selectedAddons = const <Map<String, dynamic>>[],
   });
 
   final String menuItemId;
@@ -15,8 +16,10 @@ class OrderItemSnapshot {
   final int quantity;
   final double lineTotal;
   final String? notes;
+  final List<Map<String, dynamic>> selectedAddons;
 
   factory OrderItemSnapshot.fromJson(Map<String, dynamic> json) {
+    final rawAddons = json['selected_addons'] as List<dynamic>? ?? const <dynamic>[];
     return OrderItemSnapshot(
       menuItemId: json['menu_item_id'] as String,
       name: json['name'] as String,
@@ -24,6 +27,10 @@ class OrderItemSnapshot {
       quantity: (json['quantity'] as num).toInt(),
       lineTotal: (json['line_total'] as num).toDouble(),
       notes: json['notes'] as String?,
+      selectedAddons: rawAddons
+          .whereType<Map<String, dynamic>>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
     );
   }
 }
