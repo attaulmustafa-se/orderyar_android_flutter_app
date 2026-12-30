@@ -1,13 +1,13 @@
 """Sales reports and analytics REST routes (admin only)."""
 
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from pymongo.database import Database
 
 from app.core.deps import get_db, require_admin
 from app.models.report import BestSellingItem, SalesSeriesReport, TotalOrdersReport
-from app.services import report_service
+from app.services import pdf_report_service, report_service
 
 router = APIRouter()
 
@@ -53,3 +53,25 @@ def best_selling_items(
 ) -> list[BestSellingItem]:
     """Return top-selling menu items by quantity sold (admin only)."""
     return report_service.get_best_selling_items(limit=limit, db=db)
+
+
+@router.get("/export/pdf", status_code=status.HTTP_200_OK)
+def export_sales_report_pdf(
+    period: Literal["weekly", "monthly", "bimonthly", "yearly"] = Query(
+        default="monthly",
+        description="Report window: weekly (7d), monthly (30d), bimonthly (60d), or yearly (12m).",
+    ),
+    admin_user: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
+) -> Response:
+    """Generate and download an official branded PDF sales report with vector charts (admin only)."""
+    pdf_bytes, filename = pdf_report_service.generate_sales_report_pdf(
+        period=period,
+        admin_user=admin_user,
+        db=db,
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

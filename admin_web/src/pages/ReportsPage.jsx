@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, RefreshCw } from 'lucide-react';
+import { Download, FileText, RefreshCw } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  downloadSalesReportPdf,
   fetchAllOrders,
   fetchBestSellingItems,
   fetchDailySales,
@@ -21,16 +22,20 @@ import {
 import Button from '../components/common/Button.jsx';
 import { CardSkeleton } from '../components/common/Skeleton.jsx';
 import { ErrorBanner } from '../components/common/StatusAndErrors.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import { downloadCsv } from '../utils/exportCsv.js';
 import { extractApiError, formatPKR } from '../utils/formatters.js';
 
 export default function ReportsPage() {
+  const toast = useToast();
   const [daily, setDaily] = useState(null);
   const [weekly, setWeekly] = useState(null);
   const [monthly, setMonthly] = useState(null);
   const [totals, setTotals] = useState(null);
   const [best, setBest] = useState([]);
   const [sourceStats, setSourceStats] = useState({ aiCount: 0, aiRev: 0, cartCount: 0, cartRev: 0 });
+  const [pdfPeriod, setPdfPeriod] = useState('monthly');
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -84,6 +89,18 @@ export default function ReportsPage() {
     );
   };
 
+  const handleExportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const filename = await downloadSalesReportPdf(pdfPeriod);
+      toast.success(`Downloaded ${filename}`);
+    } catch (err) {
+      toast.error(extractApiError(err));
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -93,12 +110,42 @@ export default function ReportsPage() {
             Daily, weekly, and monthly revenue aggregations from MongoDB.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" disabled={loading || (!daily && !best.length)} onClick={exportReportCsv}>
             <Download className="h-3.5 w-3.5" /> Export CSV
           </Button>
           <Button variant="outline" size="sm" loading={loading} onClick={load}>
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </Button>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-[#E6DFD5] bg-[#1B1714] p-5 text-white flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C84B28]">
+            <FileText className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-bold">Official Branded PDF Sales Report</p>
+            <p className="text-xs text-[#CFC6BC]">
+              Generates an executive 2-page PDF with KPI summary, vector revenue/channel/status graphs, top dishes &amp; sign-off block.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="PDF report period"
+            value={pdfPeriod}
+            onChange={(e) => setPdfPeriod(e.target.value)}
+            className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white focus:border-[#F4A261] focus:outline-none"
+          >
+            <option value="weekly" className="text-[#1F1A17]">Weekly (Last 7 Days)</option>
+            <option value="monthly" className="text-[#1F1A17]">Monthly (Last 30 Days)</option>
+            <option value="bimonthly" className="text-[#1F1A17]">Bimonthly (Last 60 Days)</option>
+            <option value="yearly" className="text-[#1F1A17]">Yearly (Last 12 Months)</option>
+          </select>
+          <Button size="sm" loading={exportingPdf} onClick={handleExportPdf}>
+            <Download className="h-3.5 w-3.5" /> Download Official PDF
           </Button>
         </div>
       </div>

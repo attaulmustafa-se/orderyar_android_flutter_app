@@ -212,3 +212,24 @@ export async function changeAdminPassword(payload) {
   const { data } = await apiClient.post('/auth/change-password', payload);
   return data;
 }
+
+// Official Branded PDF Sales Reports
+export async function downloadSalesReportPdf(period = 'monthly') {
+  const response = await apiClient.get('/reports/export/pdf', {
+    params: { period },
+    responseType: 'blob',
+    timeout: 60000,
+  });
+  const disposition = response.headers?.['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match ? match[1] : `orderyar-sales-report-${period}.pdf`;
+  const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  return filename;
+}
