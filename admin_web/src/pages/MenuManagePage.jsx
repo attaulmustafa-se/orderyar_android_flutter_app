@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import {
+  applyBulkSale,
   createCategory,
   createMenuItem,
   deleteCategory,
@@ -45,6 +46,7 @@ export default function MenuManagePage() {
   const [deleting, setDeleting] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkSalePct, setBulkSalePct] = useState('20');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -158,6 +160,26 @@ export default function MenuManagePage() {
     }
   };
 
+  const runBulkSale = async (pct) => {
+    if (selectedIds.length === 0) return;
+    const value = Math.max(0, Math.min(90, Number(pct) || 0));
+    setBulkBusy(true);
+    try {
+      await applyBulkSale({ menu_item_ids: selectedIds, sale_percent: value });
+      toast.success(
+        value > 0
+          ? `Applied ${value}% sale to ${selectedIds.length} item(s)!`
+          : `Cleared sale from ${selectedIds.length} item(s).`,
+      );
+      setSelectedIds([]);
+      await load();
+    } catch (err) {
+      toast.error(extractApiError(err));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -200,7 +222,22 @@ export default function MenuManagePage() {
                 <span className="font-semibold text-[#1F1A17]">{selectedIds.length} selected</span>
                 <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAvailability(true)}>Mark Available</Button>
                 <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAvailability(false)}>Mark Unavailable</Button>
-                <button type="button" onClick={() => setSelectedIds([])} className="text-[#6E6259] hover:text-[#1F1A17] px-1">Clear</button>
+                <div className="flex items-center gap-1 rounded-lg border border-[#E6DFD5] bg-white px-2 py-1">
+                  <input
+                    type="number"
+                    min="0"
+                    max="90"
+                    step="1"
+                    value={bulkSalePct}
+                    onChange={(e) => setBulkSalePct(e.target.value)}
+                    className="w-12 text-xs font-bold text-center focus:outline-none"
+                    aria-label="Bulk sale percentage"
+                  />
+                  <span className="text-[11px] font-semibold text-[#6E6259]">%</span>
+                </div>
+                <Button size="sm" loading={bulkBusy} onClick={() => runBulkSale(bulkSalePct)}>Set Sale</Button>
+                <Button size="sm" variant="ghost" loading={bulkBusy} onClick={() => runBulkSale(0)}>Clear Sale</Button>
+                <button type="button" onClick={() => setSelectedIds([])} className="text-[#6E6259] hover:text-[#1F1A17] px-1">Cancel</button>
               </div>
             )}
           </div>
@@ -234,7 +271,19 @@ export default function MenuManagePage() {
                     </td>
                     <td className="px-5 py-3 font-semibold">{item.name}</td>
                     <td className="px-5 py-3 text-[#5A4F47]">{item.category_name}</td>
-                    <td className="px-5 py-3 font-semibold">{formatPKR(item.price)}</td>
+                    <td className="px-5 py-3">
+                      {Number(item.sale_percent) > 0 ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs line-through text-[#8B7F75]">{formatPKR(item.price)}</span>
+                          <span className="font-bold text-[#C84B28]">{formatPKR(item.effective_price ?? item.price * (1 - item.sale_percent / 100))}</span>
+                          <span className="rounded-full bg-[#FDECEC] px-2 py-0.5 text-[10px] font-extrabold text-[#A8324A]">
+                            -{Number(item.sale_percent)}%
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="font-semibold">{formatPKR(item.price)}</span>
+                      )}
+                    </td>
                     <td className="px-5 py-3">{item.stock_quantity ?? 0}</td>
                     <td className="px-5 py-3">
                       <button type="button" onClick={async () => {

@@ -126,6 +126,8 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
     if (!_speechReady) {
       try {
         _speechReady = await _speech.initialize(
+          debugLogging: false,
+          options: [SpeechToText.androidIntentLookup],
           onError: (err) {
             if (mounted) {
               _micPulse.stop();
@@ -162,32 +164,24 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
       return;
     }
 
-    // Match an actually installed device locale (or null to use phone default — avoids language_not_supported!)
+    // Only force an explicit localeId for Urdu script mode when installed;
+    // leaving it null on English / Roman Urdu lets Android pick its active working engine reliably.
     String? chosenLocaleId;
-    try {
-      final locales = await _speech.locales();
-      if (locales.isNotEmpty) {
-        if (localeProv.code == 'ur' || localeProv.code == 'roman_ur') {
-          final urMatch = locales.where((l) => l.localeId.toLowerCase().startsWith('ur')).toList();
-          if (urMatch.isNotEmpty) {
-            chosenLocaleId = urMatch.first.localeId;
-          } else {
-            final sys = await _speech.systemLocale();
-            chosenLocaleId = sys?.localeId;
-            if (mounted) {
-              setState(() {
-                _voiceNotice =
-                    'Urdu voice pack not installed on this phone — using your default voice language.';
-              });
-            }
-          }
-        } else {
-          final sys = await _speech.systemLocale();
-          chosenLocaleId = sys?.localeId;
+    if (localeProv.code == 'ur') {
+      try {
+        final locales = await _speech.locales();
+        final urMatch = locales.where((l) => l.localeId.toLowerCase().startsWith('ur')).toList();
+        if (urMatch.isNotEmpty) {
+          chosenLocaleId = urMatch.first.localeId;
+        } else if (mounted) {
+          setState(() {
+            _voiceNotice =
+                'Urdu voice pack not installed on this phone — using your default voice language.';
+          });
         }
+      } catch (_) {
+        chosenLocaleId = null;
       }
-    } catch (_) {
-      chosenLocaleId = null;
     }
 
     setState(() {
@@ -200,10 +194,10 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
       await _speech.listen(
         listenOptions: SpeechListenOptions(
           listenFor: const Duration(seconds: 30),
-          pauseFor: const Duration(seconds: 4),
+          pauseFor: const Duration(seconds: 5),
           partialResults: true,
           cancelOnError: false,
-          listenMode: ListenMode.confirmation,
+          listenMode: ListenMode.dictation,
           localeId: chosenLocaleId,
         ),
         onResult: (result) {

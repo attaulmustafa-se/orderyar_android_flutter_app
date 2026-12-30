@@ -76,7 +76,27 @@ class FoodCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (item.hasArModel)
+                        if (item.isOnSale)
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.crimsonPrice,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              '-${item.salePercent.round()}%',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (item.hasArModel)
                         Positioned(
                           top: 6,
                           right: 6,
@@ -140,15 +160,32 @@ class FoodCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
                         Flexible(
-                          child: Text(
-                            AppFormatters.formatPkr(item.price),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? AppTheme.amberWarm : AppTheme.crimsonPrice,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (item.isOnSale)
+                                Text(
+                                  AppFormatters.formatPkr(item.price),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    decoration: TextDecoration.lineThrough,
+                                    color: isDark ? AppTheme.darkMuted : AppTheme.muted,
+                                  ),
+                                ),
+                              Text(
+                                AppFormatters.formatPkr(item.displayPrice),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark ? AppTheme.amberWarm : AppTheme.crimsonPrice,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         if (!item.canOrder)

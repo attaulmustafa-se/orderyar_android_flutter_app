@@ -19,7 +19,7 @@ class CartItem {
         (sum, addon) => sum + ((addon['extra_price'] as num?)?.toDouble() ?? 0.0),
       );
 
-  double get unitPrice => menuItem.price + addonsUnitExtra;
+  double get unitPrice => menuItem.displayPrice + addonsUnitExtra;
 
   double get lineTotal => unitPrice * quantity;
 

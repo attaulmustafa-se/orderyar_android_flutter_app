@@ -90,10 +90,13 @@ class CloudinaryStorageBackend(ImageStorageBackend):
         import cloudinary
         import cloudinary.uploader
 
+        def _clean(val: str) -> str:
+            return (val or "").strip().strip('"').strip("'").strip()
+
         cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
+            cloud_name=_clean(settings.cloudinary_cloud_name),
+            api_key=_clean(settings.cloudinary_api_key),
+            api_secret=_clean(settings.cloudinary_api_secret),
             secure=True,
         )
         return cloudinary.uploader
@@ -114,7 +117,13 @@ class CloudinaryStorageBackend(ImageStorageBackend):
                 unique_filename=False,
             )
         except Exception as exc:
-            raise ValidationError(f"Cloudinary upload failed: {type(exc).__name__}") from exc
+            err_name = type(exc).__name__
+            if err_name == "AuthorizationRequired":
+                raise ValidationError(
+                    "Cloudinary authentication failed (AuthorizationRequired). "
+                    "Check CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Railway Variables and redeploy."
+                ) from exc
+            raise ValidationError(f"Cloudinary upload failed: {err_name}") from exc
         url = result.get("secure_url") or result.get("url")
         if not url:
             raise ValidationError("Cloudinary upload did not return a secure URL.")

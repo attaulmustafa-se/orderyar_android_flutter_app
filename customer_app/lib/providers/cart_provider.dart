@@ -232,6 +232,8 @@ class CartProvider extends ChangeNotifier {
         lowStockThreshold: current.menuItem.lowStockThreshold,
         arEnabled: current.menuItem.arEnabled,
         model3dUrl: current.menuItem.model3dUrl,
+        salePercent: current.menuItem.salePercent,
+        effectivePrice: current.menuItem.effectivePrice,
         hasSpiceLevel: current.menuItem.hasSpiceLevel,
         addonGroups: current.menuItem.addonGroups,
         tags: current.menuItem.tags,

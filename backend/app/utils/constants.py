@@ -19,6 +19,8 @@ class CollectionName(str, Enum):
     UPLOADED_IMAGES = "uploaded_images"
     AUDIT_LOGS = "audit_logs"
     FEEDBACK = "feedback"
+    HERO_BANNERS = "hero_banners"
+    DEALS = "deals"
 
 
 class UserRole(str, Enum):

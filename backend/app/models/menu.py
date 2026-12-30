@@ -37,6 +37,7 @@ class MenuItemBase(BaseModel):
     ar_enabled: bool = False
     model_3d_url: Optional[str] = Field(default=None, max_length=500)
     model_3d_id: Optional[str] = Field(default=None, max_length=64)
+    sale_percent: float = Field(default=0.0, ge=0, le=90, description="Percentage discount (0-90).")
     has_spice_level: bool = False
     addon_groups: list[AddonGroup] = Field(default_factory=list, max_length=10)
     tags: list[str] = Field(default_factory=list)
@@ -64,6 +65,7 @@ class MenuItemUpdate(BaseModel):
     ar_enabled: Optional[bool] = None
     model_3d_url: Optional[str] = Field(default=None, max_length=500)
     model_3d_id: Optional[str] = Field(default=None, max_length=64)
+    sale_percent: Optional[float] = Field(default=None, ge=0, le=90)
     has_spice_level: Optional[bool] = None
     addon_groups: Optional[list[AddonGroup]] = Field(default=None, max_length=10)
     tags: Optional[list[str]] = None
@@ -76,11 +78,19 @@ class AvailabilityToggleRequest(BaseModel):
     is_available: Optional[bool] = None
 
 
+class BulkSaleRequest(BaseModel):
+    """Apply or clear a percentage sale across one or multiple menu items."""
+
+    menu_item_ids: list[str] = Field(..., min_length=1, max_length=200)
+    sale_percent: float = Field(..., ge=0, le=90)
+
+
 class MenuItemResponse(MenuItemBase):
     """Serialized menu item document."""
 
     id: str
     slug: str
+    effective_price: Optional[float] = Field(default=None, ge=0)
     category_name: Optional[str] = None
     stock_quantity: Optional[int] = Field(default=None, ge=0)
     low_stock_threshold: Optional[int] = Field(default=None, ge=0)

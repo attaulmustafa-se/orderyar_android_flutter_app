@@ -16,6 +16,8 @@ import 'routing/app_router.dart';
 import 'services/agent_service.dart';
 import 'services/api_service.dart';
 import 'services/auth_service.dart';
+import 'services/banner_service.dart';
+import 'services/deal_service.dart';
 import 'services/feature_services.dart';
 import 'services/menu_service.dart';
 import 'services/order_service.dart';
@@ -39,6 +41,8 @@ class _OrderyarAppState extends State<OrderyarApp> {
   late final QrService _qrService;
   late final CancellationService _cancellationService;
   late final FeedbackService _feedbackService;
+  late final BannerService _bannerService;
+  late final DealService _dealService;
   late final AuthProvider _authProvider;
   late final CartProvider _cartProvider;
   late final OrdersProvider _ordersProvider;
@@ -64,6 +68,8 @@ class _OrderyarAppState extends State<OrderyarApp> {
     _qrService = QrService(_dioClient);
     _cancellationService = CancellationService(_dioClient);
     _feedbackService = FeedbackService(_dioClient);
+    _bannerService = BannerService(_dioClient);
+    _dealService = DealService(_dioClient);
     _authProvider = AuthProvider(_authService, _dioClient);
     _cartProvider = CartProvider();
     _ordersProvider = OrdersProvider(_orderService);
@@ -90,6 +96,8 @@ class _OrderyarAppState extends State<OrderyarApp> {
         Provider<QrService>.value(value: _qrService),
         Provider<CancellationService>.value(value: _cancellationService),
         Provider<FeedbackService>.value(value: _feedbackService),
+        Provider<BannerService>.value(value: _bannerService),
+        Provider<DealService>.value(value: _dealService),
         ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
         ChangeNotifierProvider<CartProvider>.value(value: _cartProvider),
         ChangeNotifierProvider<OrdersProvider>.value(value: _ordersProvider),

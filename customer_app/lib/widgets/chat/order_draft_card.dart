@@ -206,7 +206,11 @@ class OrderDraftCard extends StatelessWidget {
                       (alt) => ActionChip(
                         label: Text(
                           '${alt.name} · ${AppFormatters.formatPkr(alt.price)}',
-                          style: const TextStyle(fontSize: 11),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.espresso,
+                          ),
                         ),
                         backgroundColor: AppTheme.cream,
                         side: const BorderSide(color: AppTheme.sandBorder),

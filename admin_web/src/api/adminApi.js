@@ -214,6 +214,48 @@ export async function fetchFeedbackSummary(feedbackType) {
   });
   return data;
 }
+
+// Home Screen Hero Banners / Promotional Posters
+export async function fetchAllBanners() {
+  const { data } = await apiClient.get('/admin/banners');
+  return data;
+}
+export async function createBanner(payload) {
+  const { data } = await apiClient.post('/admin/banners', payload);
+  return data;
+}
+export async function updateBanner(bannerId, payload) {
+  const { data } = await apiClient.patch(`/admin/banners/${bannerId}`, payload);
+  return data;
+}
+export async function deleteBanner(bannerId) {
+  const { data } = await apiClient.delete(`/admin/banners/${bannerId}`);
+  return data;
+}
+
+// Bulk Item Sale (%)
+export async function applyBulkSale(payload) {
+  const { data } = await apiClient.post('/menu/bulk-sale', payload);
+  return data;
+}
+
+// Exclusive Combo Deals
+export async function fetchAllDeals() {
+  const { data } = await apiClient.get('/admin/deals');
+  return data;
+}
+export async function createDeal(payload) {
+  const { data } = await apiClient.post('/admin/deals', payload);
+  return data;
+}
+export async function updateDeal(dealId, payload) {
+  const { data } = await apiClient.patch(`/admin/deals/${dealId}`, payload);
+  return data;
+}
+export async function deleteDeal(dealId) {
+  const { data } = await apiClient.delete(`/admin/deals/${dealId}`);
+  return data;
+}
 export async function changeAdminPassword(payload) {
   const { data } = await apiClient.post('/auth/change-password', payload);
   return data;

@@ -134,10 +134,52 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
-        side: const BorderSide(color: sandBorder),
-        selectedColor: saffron,
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const BorderSide(color: saffron, width: 1.2);
+          }
+          return const BorderSide(color: sandBorder, width: 1);
+        }),
         backgroundColor: surface,
-        labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        selectedColor: saffron,
+        disabledColor: const Color(0xFFEAE3DA),
+        checkmarkColor: Colors.white,
+        showCheckmark: false,
+        labelStyle: WidgetStateTextStyle.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: isSelected ? Colors.white : espresso,
+          );
+        }),
+        secondaryLabelStyle: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return saffron;
+            return surface;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return Colors.white;
+            return espresso;
+          }),
+          side: WidgetStateProperty.all(const BorderSide(color: sandBorder)),
+          textStyle: WidgetStateProperty.all(
+            const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: saffron,
+          textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -228,12 +270,54 @@ class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         ),
       ),
-      chipTheme: const ChipThemeData(
-        shape: StadiumBorder(),
-        side: BorderSide(color: darkBorder),
-        selectedColor: saffron,
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const BorderSide(color: darkPrimary, width: 1.2);
+          }
+          return const BorderSide(color: darkBorder, width: 1);
+        }),
         backgroundColor: darkContainer,
-        labelStyle: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: darkText),
+        selectedColor: saffron,
+        disabledColor: darkSurface,
+        checkmarkColor: Colors.white,
+        showCheckmark: false,
+        labelStyle: WidgetStateTextStyle.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: isSelected ? Colors.white : darkText,
+          );
+        }),
+        secondaryLabelStyle: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return saffron;
+            return darkContainer;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return Colors.white;
+            return darkText;
+          }),
+          side: WidgetStateProperty.all(const BorderSide(color: darkBorder)),
+          textStyle: WidgetStateProperty.all(
+            const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: darkPrimary,
+          textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

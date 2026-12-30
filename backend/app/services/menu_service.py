@@ -7,6 +7,7 @@ from pymongo.database import Database
 from app.models.menu import (
     AddonGroup,
     AvailabilityToggleRequest,
+    BulkSaleRequest,
     MenuItemCreate,
     MenuItemResponse,
     MenuItemUpdate,
@@ -16,8 +17,17 @@ from app.services import audit_service
 from app.utils.exceptions import NotFoundError
 
 
+def compute_effective_price(base_price: float, sale_percent: float = 0.0) -> float:
+    pct = max(0.0, min(90.0, float(sale_percent or 0.0)))
+    if pct <= 0:
+        return round(float(base_price), 2)
+    return round(float(base_price) * (1.0 - pct / 100.0), 2)
+
+
 def to_menu_item_response(doc: dict[str, Any]) -> MenuItemResponse:
     """Serialize a MongoDB menu item document into a MenuItemResponse."""
+    base_price = float(doc["price"])
+    sale_pct = round(max(0.0, min(90.0, float(doc.get("sale_percent", 0.0) or 0.0))), 2)
     return MenuItemResponse(
         id=str(doc["_id"]),
         name=doc["name"],
@@ -25,7 +35,9 @@ def to_menu_item_response(doc: dict[str, Any]) -> MenuItemResponse:
         description=doc["description"],
         category_id=str(doc["category_id"]),
         category_name=doc.get("category_name"),
-        price=float(doc["price"]),
+        price=base_price,
+        sale_percent=sale_pct,
+        effective_price=compute_effective_price(base_price, sale_pct),
         currency=doc.get("currency", "PKR"),
         is_available=bool(doc.get("is_available", False)),
         image_url=doc["image_url"],
@@ -90,6 +102,7 @@ def create_menu_item(
         ar_enabled=payload.ar_enabled,
         model_3d_url=payload.model_3d_url,
         model_3d_id=payload.model_3d_id,
+        sale_percent=payload.sale_percent,
         has_spice_level=payload.has_spice_level,
         addon_groups=[g.model_dump() for g in payload.addon_groups],
         tags=payload.tags,
@@ -208,3 +221,31 @@ def delete_menu_item(
         db=db,
     )
     return {"message": f"Menu item '{deleted['name']}' deleted.", "id": str(deleted["_id"])}
+
+
+def bulk_set_sale(
+    payload: BulkSaleRequest,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    modified = menu_repo.bulk_update_sale(payload.menu_item_ids, payload.sale_percent, db=db)
+    summary = (
+        f"Applied {payload.sale_percent:g}% sale to {len(payload.menu_item_ids)} menu item(s)"
+        if payload.sale_percent > 0
+        else f"Cleared sale from {len(payload.menu_item_ids)} menu item(s)"
+    )
+    audit_service.log_event(
+        module="menu",
+        action="menu.bulk_sale",
+        summary=summary,
+        actor=actor,
+        entity_type="menu_bulk",
+        entity_id=f"{len(payload.menu_item_ids)}_items",
+        details={"sale_percent": payload.sale_percent, "count": len(payload.menu_item_ids)},
+        db=db,
+    )
+    return {
+        "updated_count": modified,
+        "sale_percent": payload.sale_percent,
+        "message": summary,
+    }

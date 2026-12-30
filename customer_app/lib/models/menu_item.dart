@@ -70,6 +70,8 @@ class MenuItem {
     this.lowStockThreshold,
     this.arEnabled = false,
     this.model3dUrl,
+    this.salePercent = 0,
+    this.effectivePrice,
     this.hasSpiceLevel = false,
     this.addonGroups = const <AddonGroup>[],
     this.tags = const <String>[],
@@ -90,10 +92,19 @@ class MenuItem {
   final int? lowStockThreshold;
   final bool arEnabled;
   final String? model3dUrl;
+  final double salePercent;
+  final double? effectivePrice;
   final bool hasSpiceLevel;
   final List<AddonGroup> addonGroups;
   final List<String> tags;
   final int prepTimeMinutes;
+
+  bool get isOnSale => salePercent > 0;
+  double get displayPrice {
+    if (effectivePrice != null && effectivePrice! >= 0) return effectivePrice!;
+    if (salePercent > 0) return price * (1.0 - salePercent / 100.0);
+    return price;
+  }
 
   bool get canOrder => isAvailable && (stockQuantity ?? 0) > 0;
   bool get hasArModel => arEnabled && model3dUrl != null && model3dUrl!.trim().isNotEmpty;
@@ -114,6 +125,8 @@ class MenuItem {
       lowStockThreshold: (json['low_stock_threshold'] as num?)?.toInt(),
       arEnabled: json['ar_enabled'] as bool? ?? false,
       model3dUrl: json['model_3d_url'] as String?,
+      salePercent: (json['sale_percent'] as num?)?.toDouble() ?? 0,
+      effectivePrice: (json['effective_price'] as num?)?.toDouble(),
       hasSpiceLevel: json['has_spice_level'] as bool? ?? false,
       addonGroups: (json['addon_groups'] as List<dynamic>? ?? const <dynamic>[])
           .map((e) => AddonGroup.fromJson(e as Map<String, dynamic>))
@@ -142,6 +155,8 @@ class MenuItem {
       'low_stock_threshold': lowStockThreshold,
       'ar_enabled': arEnabled,
       'model_3d_url': model3dUrl,
+      'sale_percent': salePercent,
+      'effective_price': effectivePrice,
       'has_spice_level': hasSpiceLevel,
       'addon_groups': addonGroups.map((g) => g.toJson()).toList(),
       'tags': tags,

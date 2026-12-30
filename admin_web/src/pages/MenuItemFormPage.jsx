@@ -19,6 +19,7 @@ const INITIAL = {
   description: '',
   category_id: '',
   price: '',
+  sale_percent: '0',
   image_url: '',
   image_id: null,
   ar_enabled: false,
@@ -156,6 +157,7 @@ export default function MenuItemFormPage() {
             description: item.description,
             category_id: item.category_id,
             price: String(item.price),
+            sale_percent: String(item.sale_percent ?? 0),
             image_url: item.image_url,
             image_id: item.image_id || null,
             ar_enabled: Boolean(item.ar_enabled),
@@ -369,6 +371,7 @@ export default function MenuItemFormPage() {
         description: form.description.trim(),
         category_id: form.category_id,
         price: Number(form.price),
+        sale_percent: Math.max(0, Math.min(90, Number(form.sale_percent) || 0)),
         image_url: form.image_url.trim(),
         image_id: form.image_id || undefined,
         ar_enabled: Boolean(form.ar_enabled && form.model_3d_url.trim()),
@@ -461,6 +464,28 @@ export default function MenuItemFormPage() {
                 placeholder="650"
                 className="w-full rounded-xl border border-[#E6DFD5] px-3.5 py-2.5 text-sm focus:border-[#C84B28] focus:outline-none"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#5A4F47] mb-1">
+                Sale Discount % (0 = no sale)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="90"
+                step="1"
+                value={form.sale_percent}
+                onChange={(e) => setForm((p) => ({ ...p, sale_percent: e.target.value }))}
+                placeholder="0"
+                className="w-full rounded-xl border border-[#E6DFD5] px-3.5 py-2.5 text-sm focus:border-[#C84B28] focus:outline-none"
+              />
+              {Number(form.sale_percent) > 0 && Number(form.price) > 0 && (
+                <p className="mt-1 text-[11px] font-semibold text-[#A8324A]">
+                  Sale price: <span className="line-through text-[#8B7F75] mr-1">Rs. {Number(form.price).toFixed(0)}</span>
+                  Rs. {(Number(form.price) * (1 - Math.min(90, Number(form.sale_percent)) / 100)).toFixed(0)} (-{form.sale_percent}%)
+                </p>
+              )}
             </div>
 
             <div className="sm:col-span-2">

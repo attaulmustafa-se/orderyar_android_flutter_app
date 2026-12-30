@@ -169,38 +169,47 @@ class _MenuScreenState extends State<MenuScreen> {
                   spacing: 8,
                   runSpacing: 6,
                   children: <Widget>[
-                    ChoiceChip(
-                      label: const Text('Any'),
+                    _FilterPill(
+                      label: 'Any',
                       selected: tempBudget >= 3000,
-                      onSelected: (_) => setModalState(() => tempBudget = 3000),
+                      onTap: () => setModalState(() => tempBudget = 3000),
                     ),
                     ..._budgetPresets.map(
-                      (p) => ChoiceChip(
-                        label: Text('≤ ${p.round()}'),
+                      (p) => _FilterPill(
+                        label: '≤ Rs. ${p.round()}',
                         selected: (tempBudget - p).abs() < 1,
-                        onSelected: (_) => setModalState(() => tempBudget = p),
+                        onTap: () => setModalState(() => tempBudget = p),
                       ),
                     ),
                   ],
                 ),
                 const Divider(height: 24),
-                const Text('Sort Dishes', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                Text(
+                  'Sort Dishes',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? AppTheme.darkText : AppTheme.espresso,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 6,
+                  runSpacing: 8,
                   children: <MapEntry<String, String>>[
                     const MapEntry('popular', 'Popular'),
                     const MapEntry('price_asc', 'Price: Low → High'),
                     const MapEntry('price_desc', 'Price: High → Low'),
                     const MapEntry('prep', 'Fastest Prep'),
-                  ].map(
-                    (entry) => ChoiceChip(
-                      label: Text(entry.value),
-                      selected: tempSort == entry.key,
-                      onSelected: (_) => setModalState(() => tempSort = entry.key),
-                    ),
-                  ).toList(),
+                  ]
+                      .map(
+                        (entry) => _FilterPill(
+                          label: entry.value,
+                          selected: tempSort == entry.key,
+                          onTap: () => setModalState(() => tempSort = entry.key),
+                        ),
+                      )
+                      .toList(),
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(
@@ -258,13 +267,16 @@ class _MenuScreenState extends State<MenuScreen> {
     final visibleItems = _sortedItems;
     final filterCount = _activeFilterCount;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final subTitleClr = isDark ? AppTheme.darkMuted : AppTheme.muted;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Orderyar Bistro', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.muted)),
-            Text('Our Kitchen Menu', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+            Text('Orderyar Bistro', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: subTitleClr)),
+            const Text('Our Kitchen Menu', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
           ],
         ),
         actions: <Widget>[
@@ -330,21 +342,20 @@ class _MenuScreenState extends State<MenuScreen> {
               ],
             ),
           ),
-          // Quick Visible Price Preset Pills
+          // Quick Visible Price Preset Pills (guaranteed contrast in light & dark mode)
           SizedBox(
-            height: 36,
+            height: 38,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    visualDensity: VisualDensity.compact,
-                    label: const Text('All Prices', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _FilterPill(
+                    label: 'All Prices',
                     selected: _maxPrice == null,
-                    selectedColor: AppTheme.saffronSoft,
-                    onSelected: (_) {
+                    compact: true,
+                    onTap: () {
                       setState(() => _maxPrice = null);
                       _loadItems();
                     },
@@ -354,20 +365,12 @@ class _MenuScreenState extends State<MenuScreen> {
                   (preset) {
                     final selected = _maxPrice != null && (_maxPrice! - preset).abs() < 1;
                     return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        visualDensity: VisualDensity.compact,
-                        label: Text(
-                          'Under Rs. ${preset.round()}',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: selected ? AppTheme.saffronDark : null,
-                          ),
-                        ),
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _FilterPill(
+                        label: 'Under Rs. ${preset.round()}',
                         selected: selected,
-                        selectedColor: AppTheme.saffronSoft,
-                        onSelected: (_) {
+                        compact: true,
+                        onTap: () {
                           setState(() => _maxPrice = selected ? null : preset);
                           _loadItems();
                         },
@@ -379,25 +382,21 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          // Category Pills + Available Filter
+          // Category Pills + Available Filter (guaranteed contrast in light & dark mode)
           SizedBox(
-            height: 44,
+            height: 40,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: <Widget>[
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: const Text('All'),
+                  child: _FilterPill(
+                    label: 'All Dishes',
                     selected: _selectedCategoryId == null,
-                    selectedColor: AppTheme.espresso,
-                    labelStyle: TextStyle(
-                      color: _selectedCategoryId == null ? Colors.white : AppTheme.espresso,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12.5,
-                    ),
-                    onSelected: (_) {
+                    selectedBg: isDark ? AppTheme.darkPrimary : AppTheme.espresso,
+                    selectedFg: isDark ? const Color(0xFF2B0B14) : Colors.white,
+                    onTap: () {
                       setState(() => _selectedCategoryId = null);
                       _loadItems();
                     },
@@ -405,12 +404,14 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: const Text('Available'),
+                  child: _FilterPill(
+                    label: 'Available',
+                    icon: Icons.check_circle_outline_rounded,
                     selected: _availableOnly,
-                    selectedColor: AppTheme.herbSoft,
-                    onSelected: (val) {
-                      setState(() => _availableOnly = val);
+                    selectedBg: AppTheme.herb,
+                    selectedFg: Colors.white,
+                    onTap: () {
+                      setState(() => _availableOnly = !_availableOnly);
                       _loadItems();
                     },
                   ),
@@ -418,16 +419,10 @@ class _MenuScreenState extends State<MenuScreen> {
                 ..._categories.map(
                   (cat) => Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(cat.name),
+                    child: _FilterPill(
+                      label: cat.name,
                       selected: _selectedCategoryId == cat.id,
-                      selectedColor: AppTheme.saffron,
-                      labelStyle: TextStyle(
-                        color: _selectedCategoryId == cat.id ? Colors.white : AppTheme.espresso,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12.5,
-                      ),
-                      onSelected: (_) {
+                      onTap: () {
                         setState(() => _selectedCategoryId = cat.id);
                         _loadItems();
                       },
@@ -480,6 +475,74 @@ class _MenuScreenState extends State<MenuScreen> {
                           ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// High-contrast animated filter pill that stays crisp and readable in BOTH Light & Dark modes
+/// before, during, and after tap (no invisible Material 3 chip state bugs).
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.compact = false,
+    this.selectedBg,
+    this.selectedFg,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final bool compact;
+  final Color? selectedBg;
+  final Color? selectedFg;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = selected
+        ? (selectedBg ?? AppTheme.saffron)
+        : (isDark ? AppTheme.darkContainer : Colors.white);
+    final fg = selected
+        ? (selectedFg ?? Colors.white)
+        : (isDark ? AppTheme.darkText : AppTheme.espresso);
+    final borderClr = selected
+        ? (selectedBg ?? AppTheme.saffron)
+        : (isDark ? AppTheme.darkBorder : AppTheme.sandBorder);
+
+    return Material(
+      color: bg,
+      shape: StadiumBorder(side: BorderSide(color: borderClr, width: selected ? 1.2 : 1)),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 14,
+            vertical: compact ? 6 : 8,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (icon != null) ...<Widget>[
+                Icon(icon, size: compact ? 13 : 15, color: fg),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: compact ? 11.5 : 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

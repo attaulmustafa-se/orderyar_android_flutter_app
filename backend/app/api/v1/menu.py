@@ -8,6 +8,7 @@ from pymongo.database import Database
 from app.core.deps import get_db, require_admin
 from app.models.menu import (
     AvailabilityToggleRequest,
+    BulkSaleRequest,
     MenuItemCreate,
     MenuItemResponse,
     MenuItemUpdate,
@@ -33,6 +34,16 @@ def list_menu_items(
         max_price=max_price,
         db=db,
     )
+
+
+@router.post("/bulk-sale", status_code=status.HTTP_200_OK)
+def apply_bulk_sale(
+    payload: BulkSaleRequest,
+    _admin: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
+) -> dict[str, Any]:
+    """Apply or clear a percentage sale across selected menu items (admin only)."""
+    return menu_service.bulk_set_sale(payload, db=db, actor=_admin)
 
 
 @router.get("/{item_id}", response_model=MenuItemResponse, status_code=status.HTTP_200_OK)

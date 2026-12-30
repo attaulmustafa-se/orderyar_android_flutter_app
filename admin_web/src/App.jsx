@@ -5,8 +5,10 @@ import AdminLayout from './layouts/AdminLayout.jsx';
 
 // Route-level code splitting for faster initial load
 const ActivityLogPage = lazy(() => import('./pages/ActivityLogPage.jsx'));
+const BannersPage = lazy(() => import('./pages/BannersPage.jsx'));
 const CancellationsPage = lazy(() => import('./pages/CancellationsPage.jsx'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
+const DealsPage = lazy(() => import('./pages/DealsPage.jsx'));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage.jsx'));
 const InventoryPage = lazy(() => import('./pages/InventoryPage.jsx'));
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
@@ -46,6 +48,8 @@ export default function App() {
           <Route path="/menu" element={<Suspense fallback={<PageFallback />}><MenuManagePage /></Suspense>} />
           <Route path="/menu/new" element={<Suspense fallback={<PageFallback />}><MenuItemFormPage /></Suspense>} />
           <Route path="/menu/:id/edit" element={<Suspense fallback={<PageFallback />}><MenuItemFormPage /></Suspense>} />
+          <Route path="/banners" element={<Suspense fallback={<PageFallback />}><BannersPage /></Suspense>} />
+          <Route path="/deals" element={<Suspense fallback={<PageFallback />}><DealsPage /></Suspense>} />
           <Route path="/inventory" element={<Suspense fallback={<PageFallback />}><InventoryPage /></Suspense>} />
           <Route path="/orders" element={<Suspense fallback={<PageFallback />}><OrdersPage /></Suspense>} />
           <Route path="/orders/:orderRef" element={<Suspense fallback={<PageFallback />}><OrderDetailPage /></Suspense>} />

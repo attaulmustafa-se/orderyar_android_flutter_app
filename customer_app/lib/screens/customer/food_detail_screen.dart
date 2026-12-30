@@ -110,6 +110,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             lowStockThreshold: dish.lowStockThreshold,
             arEnabled: dish.arEnabled,
             model3dUrl: dish.model3dUrl,
+            salePercent: dish.salePercent,
+            effectivePrice: dish.effectivePrice,
             hasSpiceLevel: dish.hasSpiceLevel,
             addonGroups: dish.addonGroups,
             tags: dish.tags,
@@ -269,13 +271,41 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        AppFormatters.formatPkr(item.price),
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? AppTheme.amberWarm : AppTheme.crimsonPrice,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          if (item.isOnSale) ...<Widget>[
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              margin: const EdgeInsets.only(bottom: 3),
+                              decoration: BoxDecoration(
+                                color: AppTheme.crimsonPrice,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                '${item.salePercent.round()}% OFF',
+                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            Text(
+                              AppFormatters.formatPkr(item.price),
+                              style: TextStyle(
+                                fontSize: 13,
+                                decoration: TextDecoration.lineThrough,
+                                color: muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                          Text(
+                            AppFormatters.formatPkr(item.displayPrice),
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? AppTheme.amberWarm : AppTheme.crimsonPrice,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -602,7 +632,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                             );
                         },
                         child: Text(
-                          '${s.addToCart} · ${AppFormatters.formatPkr((item.price + _addonsUnitExtra(item)) * _qty)}',
+                          '${s.addToCart} · ${AppFormatters.formatPkr((item.displayPrice + _addonsUnitExtra(item)) * _qty)}',
                         ),
                       ),
                     ),

@@ -49,7 +49,13 @@ def price_items_from_db(
         if live_item is None:
             raise NotFoundError(f"Menu item '{item_id}' not found in MongoDB.")
 
-        unit_price = round(float(live_item["price"]), 2)
+        base_price = float(live_item["price"])
+        sale_pct = max(0.0, min(90.0, float(live_item.get("sale_percent", 0.0) or 0.0)))
+        unit_price = (
+            round(base_price * (1.0 - sale_pct / 100.0), 2)
+            if sale_pct > 0
+            else round(base_price, 2)
+        )
         line_total = round(unit_price * quantity, 2)
         subtotal += line_total
         note = entry.get("notes")

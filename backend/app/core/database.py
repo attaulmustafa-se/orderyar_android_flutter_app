@@ -102,6 +102,7 @@ COLLECTION_VALIDATORS: dict[str, dict[str, Any]] = {
                 "ar_enabled": {"bsonType": "bool"},
                 "model_3d_url": {"bsonType": ["string", "null"]},
                 "model_3d_id": {"bsonType": ["objectId", "null"]},
+                "sale_percent": {"bsonType": ["int", "long", "double", "decimal"], "minimum": 0, "maximum": 90},
                 "has_spice_level": {"bsonType": "bool"},
                 "addon_groups": {"bsonType": "array"},
                 "tags": {"bsonType": "array", "items": {"bsonType": "string"}},
@@ -423,6 +424,61 @@ COLLECTION_VALIDATORS: dict[str, dict[str, Any]] = {
             },
         }
     },
+    CollectionName.HERO_BANNERS.value: {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": [
+                "image_url",
+                "display_order",
+                "hide_text_overlay",
+                "is_active",
+                "created_at",
+                "updated_at",
+            ],
+            "properties": {
+                "title": {"bsonType": ["string", "null"]},
+                "subtitle": {"bsonType": ["string", "null"]},
+                "badge_text": {"bsonType": ["string", "null"]},
+                "cta_label": {"bsonType": ["string", "null"]},
+                "image_url": {"bsonType": "string", "minLength": 1},
+                "image_id": {"bsonType": ["objectId", "null"]},
+                "target_route": {"bsonType": ["string", "null"]},
+                "target_menu_item_id": {"bsonType": ["string", "null"]},
+                "display_order": {"bsonType": ["int", "long"], "minimum": 0},
+                "hide_text_overlay": {"bsonType": "bool"},
+                "is_active": {"bsonType": "bool"},
+                "created_at": {"bsonType": "date"},
+                "updated_at": {"bsonType": "date"},
+            },
+        }
+    },
+    CollectionName.DEALS.value: {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": [
+                "title",
+                "items",
+                "original_price",
+                "deal_price",
+                "is_active",
+                "display_order",
+                "created_at",
+                "updated_at",
+            ],
+            "properties": {
+                "title": {"bsonType": "string", "minLength": 1},
+                "description": {"bsonType": "string"},
+                "image_url": {"bsonType": ["string", "null"]},
+                "items": {"bsonType": "array", "minItems": 1},
+                "original_price": {"bsonType": ["int", "long", "double", "decimal"], "minimum": 0},
+                "deal_price": {"bsonType": ["int", "long", "double", "decimal"], "minimum": 0},
+                "is_active": {"bsonType": "bool"},
+                "display_order": {"bsonType": ["int", "long"], "minimum": 0},
+                "created_at": {"bsonType": "date"},
+                "updated_at": {"bsonType": "date"},
+            },
+        }
+    },
 }
 
 
@@ -612,6 +668,20 @@ def create_indexes(db: Database) -> None:
         unique=True,
         partialFilterExpression={"feedback_type": "order"},
         name="uniq_feedback_per_order",
+    )
+
+    # hero_banners
+    banners_col = db[CollectionName.HERO_BANNERS.value]
+    banners_col.create_index(
+        [("is_active", ASCENDING), ("display_order", ASCENDING)],
+        name="idx_hero_banners_active_order",
+    )
+
+    # deals
+    deals_col = db[CollectionName.DEALS.value]
+    deals_col.create_index(
+        [("is_active", ASCENDING), ("display_order", ASCENDING)],
+        name="idx_deals_active_order",
     )
 
 

@@ -32,6 +32,7 @@ def create_menu_item(
     ar_enabled: bool = False,
     model_3d_url: str | None = None,
     model_3d_id: str | ObjectId | None = None,
+    sale_percent: float = 0.0,
     has_spice_level: bool = False,
     addon_groups: list[dict[str, Any]] | None = None,
     is_available: bool = True,
@@ -54,6 +55,7 @@ def create_menu_item(
         "ar_enabled": bool(ar_enabled),
         "model_3d_url": model_3d_url.strip() if model_3d_url and model_3d_url.strip() else None,
         "model_3d_id": to_object_id(model_3d_id, "model_3d_id") if model_3d_id else None,
+        "sale_percent": round(max(0.0, min(90.0, float(sale_percent))), 2),
         "has_spice_level": bool(has_spice_level),
         "addon_groups": addon_groups or [],
         "tags": [t.strip().lower() for t in (tags or []) if t.strip()],
@@ -151,6 +153,7 @@ def get_live_price_and_stock(menu_item_id: str | ObjectId, db: Database | None =
             "$project": {
                 "name": 1,
                 "price": 1,
+                "sale_percent": 1,
                 "currency": 1,
                 "is_available": 1,
                 "category_id": 1,
@@ -240,6 +243,8 @@ def update_menu_item(
             clean_updates["prep_time_minutes"] = int(value)
         elif key == "is_available":
             clean_updates["is_available"] = bool(value)
+        elif key == "sale_percent":
+            clean_updates["sale_percent"] = round(max(0.0, min(90.0, float(value))), 2)
         elif key == "has_spice_level":
             clean_updates["has_spice_level"] = bool(value)
         elif key == "addon_groups":
@@ -287,3 +292,18 @@ def delete_menu_item(menu_item_id: str | ObjectId, db: Database | None = None) -
     if deleted is None:
         raise NotFoundError(f"Menu item '{menu_item_id}' not found.")
     return deleted
+
+
+def bulk_update_sale(
+    menu_item_ids: list[str],
+    sale_percent: float,
+    db: Database | None = None,
+) -> int:
+    """Apply or clear a percentage sale across multiple menu items at once."""
+    oids = [to_object_id(mid, "menu_item_id") for mid in menu_item_ids]
+    pct = round(max(0.0, min(90.0, float(sale_percent))), 2)
+    res = _col(db).update_many(
+        {"_id": {"$in": oids}},
+        {"$set": {"sale_percent": pct, "updated_at": utc_now()}},
+    )
+    return int(res.modified_count)

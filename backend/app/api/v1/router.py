@@ -6,9 +6,11 @@ from app.api.v1 import (
     activity,
     agent,
     auth,
+    banners,
     cancellations,
     cart,
     categories,
+    deals,
     feedback,
     health,
     inventory,
@@ -42,3 +44,5 @@ api_router.include_router(agent.router, prefix="/agent", tags=["AI Ordering Agen
 api_router.include_router(settings.router, prefix="/settings", tags=["Restaurant & Subscription"])
 api_router.include_router(activity.router, tags=["Activity Log"])
 api_router.include_router(feedback.router, tags=["Feedback & Ratings"])
+api_router.include_router(banners.router, tags=["Hero Banners"])
+api_router.include_router(deals.router, tags=["Exclusive Deals"])
