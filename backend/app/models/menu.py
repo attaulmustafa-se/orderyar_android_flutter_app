@@ -1,11 +1,26 @@
 """Pydantic models for the `menu_items` collection."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
 from app.utils.constants import DEFAULT_CURRENCY
+
+
+class AddonOption(BaseModel):
+    """Admin-configurable add-on choice (e.g. Extra Cheese +Rs. 150, Mint Chutney +Rs. 60)."""
+
+    name: str = Field(..., min_length=1, max_length=80)
+    extra_price: float = Field(default=0.0, ge=0, description="Additional charge in PKR.")
+
+
+class AddonGroup(BaseModel):
+    """Admin-configurable add-on group (checklist or single choice) attached to a dish."""
+
+    name: str = Field(..., min_length=1, max_length=80)
+    selection_type: Literal["single", "multi"] = "multi"
+    options: list[AddonOption] = Field(default_factory=list, max_length=25)
 
 
 class MenuItemBase(BaseModel):
@@ -22,6 +37,8 @@ class MenuItemBase(BaseModel):
     ar_enabled: bool = False
     model_3d_url: Optional[str] = Field(default=None, max_length=500)
     model_3d_id: Optional[str] = Field(default=None, max_length=64)
+    has_spice_level: bool = False
+    addon_groups: list[AddonGroup] = Field(default_factory=list, max_length=10)
     tags: list[str] = Field(default_factory=list)
     prep_time_minutes: int = Field(default=15, ge=0)
 
@@ -47,6 +64,8 @@ class MenuItemUpdate(BaseModel):
     ar_enabled: Optional[bool] = None
     model_3d_url: Optional[str] = Field(default=None, max_length=500)
     model_3d_id: Optional[str] = Field(default=None, max_length=64)
+    has_spice_level: Optional[bool] = None
+    addon_groups: Optional[list[AddonGroup]] = Field(default=None, max_length=10)
     tags: Optional[list[str]] = None
     prep_time_minutes: Optional[int] = Field(default=None, ge=0)
 

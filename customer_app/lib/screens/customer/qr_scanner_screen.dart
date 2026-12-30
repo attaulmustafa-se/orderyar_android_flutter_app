@@ -122,7 +122,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         actions: <Widget>[
           IconButton(
             icon: const Icon(Icons.keyboard_rounded),
-            tooltip: 'Enter token manually',
+            tooltip: 'Enter table code',
             onPressed: _promptManualEntry,
           ),
         ],

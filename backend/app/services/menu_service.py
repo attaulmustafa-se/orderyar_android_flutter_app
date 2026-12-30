@@ -5,6 +5,7 @@ from typing import Any
 from pymongo.database import Database
 
 from app.models.menu import (
+    AddonGroup,
     AvailabilityToggleRequest,
     MenuItemCreate,
     MenuItemResponse,
@@ -32,6 +33,8 @@ def to_menu_item_response(doc: dict[str, Any]) -> MenuItemResponse:
         ar_enabled=bool(doc.get("ar_enabled", False)),
         model_3d_url=doc.get("model_3d_url"),
         model_3d_id=str(doc["model_3d_id"]) if doc.get("model_3d_id") else None,
+        has_spice_level=bool(doc.get("has_spice_level", False)),
+        addon_groups=[AddonGroup(**g) for g in (doc.get("addon_groups") or [])],
         tags=list(doc.get("tags", [])),
         prep_time_minutes=int(doc.get("prep_time_minutes", 15)),
         stock_quantity=doc.get("stock_quantity"),
@@ -87,6 +90,8 @@ def create_menu_item(
         ar_enabled=payload.ar_enabled,
         model_3d_url=payload.model_3d_url,
         model_3d_id=payload.model_3d_id,
+        has_spice_level=payload.has_spice_level,
+        addon_groups=[g.model_dump() for g in payload.addon_groups],
         tags=payload.tags,
         prep_time_minutes=payload.prep_time_minutes,
         db=db,

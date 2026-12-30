@@ -17,6 +17,7 @@ import '../../providers/locale_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../services/agent_service.dart';
+import '../../services/feature_services.dart';
 import '../../widgets/chat/order_draft_card.dart';
 import '../../widgets/common/state_views.dart';
 
@@ -42,6 +43,7 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
 
   String _sessionId = '';
   final List<AgentMessage> _messages = <AgentMessage>[];
+  final Map<int, bool> _messageFeedback = <int, bool>{};
   OrderDraft? _activeDraft;
   String? _loadedForUserId;
   bool _loadingHistory = false;
@@ -129,8 +131,8 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
               _micPulse.stop();
               setState(() {
                 _listening = false;
-                _voiceNotice =
-                    'Voice error (${err.errorMsg}). Check Microphone permission in Android Settings > Apps > Orderyar.';
+                if (err.permanent) _speechReady = false;
+                _voiceNotice = _friendlyVoiceError(err.errorMsg);
               });
             }
           },
@@ -141,10 +143,10 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
             }
           },
         );
-      } catch (err) {
+      } catch (_) {
         _speechReady = false;
         if (mounted) {
-          setState(() => _voiceNotice = 'Voice service unavailable on this device. You can type instead.');
+          setState(() => _voiceNotice = 'Voice input is unavailable right now. You can type your order instead.');
         }
         return;
       }
@@ -154,32 +156,35 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
       if (mounted) {
         setState(() {
           _voiceNotice =
-              'Microphone / Google Speech Recognition unavailable. Enable Microphone permission & Google app, or type instead.';
+              'Please allow Microphone access in Settings > Apps > Orderyar > Permissions, and ensure Google Voice Typing is enabled.';
         });
       }
       return;
     }
 
-    // Choose Urdu locale when available on device; gracefully fall back to English
+    // Match an actually installed device locale (or null to use phone default — avoids language_not_supported!)
     String? chosenLocaleId;
     try {
       final locales = await _speech.locales();
-      if (localeProv.code == 'ur' || localeProv.code == 'roman_ur') {
-        final urMatch = locales.where((l) => l.localeId.toLowerCase().startsWith('ur')).toList();
-        if (urMatch.isNotEmpty) {
-          chosenLocaleId = urMatch.first.localeId;
-        } else {
-          final enPk = locales.where((l) => l.localeId.toLowerCase().contains('en_pk')).toList();
-          chosenLocaleId = enPk.isNotEmpty ? enPk.first.localeId : 'en_US';
-          if (mounted) {
-            setState(() {
-              _voiceNotice =
-                  'Urdu speech pack not installed on this device — using English recognition fallback.';
-            });
+      if (locales.isNotEmpty) {
+        if (localeProv.code == 'ur' || localeProv.code == 'roman_ur') {
+          final urMatch = locales.where((l) => l.localeId.toLowerCase().startsWith('ur')).toList();
+          if (urMatch.isNotEmpty) {
+            chosenLocaleId = urMatch.first.localeId;
+          } else {
+            final sys = await _speech.systemLocale();
+            chosenLocaleId = sys?.localeId;
+            if (mounted) {
+              setState(() {
+                _voiceNotice =
+                    'Urdu voice pack not installed on this phone — using your default voice language.';
+              });
+            }
           }
+        } else {
+          final sys = await _speech.systemLocale();
+          chosenLocaleId = sys?.localeId;
         }
-      } else {
-        chosenLocaleId = 'en_US';
       }
     } catch (_) {
       chosenLocaleId = null;
@@ -187,13 +192,15 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
 
     setState(() {
       _listening = true;
-      _detectedLocale = chosenLocaleId;
+      _detectedLocale = chosenLocaleId ?? 'Auto';
     });
     _micPulse.repeat(reverse: true);
 
     try {
       await _speech.listen(
         listenOptions: SpeechListenOptions(
+          listenFor: const Duration(seconds: 30),
+          pauseFor: const Duration(seconds: 4),
           partialResults: true,
           cancelOnError: false,
           listenMode: ListenMode.confirmation,
@@ -215,10 +222,27 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
       if (mounted) {
         setState(() {
           _listening = false;
-          _voiceNotice = 'Could not start listening. Please check Microphone permission and try again.';
+          _voiceNotice = 'Could not start microphone. Please allow Microphone permission and try again.';
         });
       }
     }
+  }
+
+  String _friendlyVoiceError(String code) {
+    final c = code.toLowerCase();
+    if (c.contains('permission')) {
+      return 'Microphone permission denied. Enable it in Settings > Apps > Orderyar > Permissions.';
+    }
+    if (c.contains('no_match') || c.contains('speech_timeout')) {
+      return 'Did not catch that. Tap the mic and speak clearly near your phone.';
+    }
+    if (c.contains('language')) {
+      return 'Selected voice language is not installed on this phone — try switching to English or installing Google speech pack.';
+    }
+    if (c.contains('network')) {
+      return 'Voice recognition needs an internet connection right now.';
+    }
+    return 'Voice recognition could not start ($code). You can type your order instead.';
   }
 
   Future<void> _startNewChat() async {
@@ -419,6 +443,51 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
       );
   }
 
+  Future<void> _sendAiFeedback(int msgIndex, String replyText, bool helpful) async {
+    String? comment;
+    if (!helpful) {
+      final ctrl = TextEditingController();
+      comment = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('How can we improve?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          content: TextField(
+            controller: ctrl,
+            maxLines: 2,
+            maxLength: 300,
+            decoration: const InputDecoration(hintText: 'Optional note about this reply...'),
+          ),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.pop(ctx, ''), child: const Text('Skip')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Send')),
+          ],
+        ),
+      );
+      if (comment == null || !mounted) return;
+    }
+    if (!mounted) return;
+    try {
+      await context.read<FeedbackService>().submitAiFeedback(
+            sessionId: _sessionId,
+            helpful: helpful,
+            messageSnippet: _cleanAiText(replyText),
+            comment: comment,
+          );
+      if (mounted) {
+        setState(() => _messageFeedback[msgIndex] = helpful);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(helpful ? 'Glad that helped!' : 'Thanks — we will keep improving!')),
+        );
+      }
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(DioClient.extractErrorMessage(err))),
+        );
+      }
+    }
+  }
+
   Future<void> _cancelDraft() async {
     try {
       await context.read<AgentService>().discardDraft(_sessionId);
@@ -461,13 +530,31 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: <Widget>[
-            Text(s.aiTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            Text(
-              '${localeProv.displayName} · Voice & Gemini tool calling',
-              style: const TextStyle(fontSize: 11, color: AppTheme.muted, fontWeight: FontWeight.w500),
+            Container(
+              height: 36,
+              width: 36,
+              decoration: const BoxDecoration(color: AppTheme.saffron, shape: BoxShape.circle),
+              child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 10),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Orderyar Host', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.circle, size: 7, color: AppTheme.herb),
+                    SizedBox(width: 4),
+                    Text(
+                      'Ready to recommend',
+                      style: TextStyle(fontSize: 11, color: AppTheme.herb, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
@@ -526,48 +613,91 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                       ),
                     ),
                   ),
-                ..._messages.map(
-                  (msg) => Align(
-                    alignment: msg.isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
-                      child: Column(
-                        crossAxisAlignment:
-                            msg.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Builder(
-                            builder: (ctx) {
-                              final isDark = Theme.of(ctx).brightness == Brightness.dark;
-                              final displayText = msg.isUser ? msg.text : _cleanAiText(msg.text);
-                              return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                                decoration: BoxDecoration(
-                                  color: msg.isUser
-                                      ? AppTheme.saffron
-                                      : (isDark ? AppTheme.darkSurface : Colors.white),
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: msg.isUser
-                                      ? null
-                                      : Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
-                                ),
-                                child: Text(
-                                  displayText,
-                                  style: TextStyle(
+                ..._messages.asMap().entries.map(
+                  (entry) {
+                    final msgIdx = entry.key;
+                    final msg = entry.value;
+                    final voted = _messageFeedback[msgIdx];
+                    return Align(
+                      alignment: msg.isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
+                        child: Column(
+                          crossAxisAlignment:
+                              msg.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Builder(
+                              builder: (ctx) {
+                                final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                                final displayText = msg.isUser ? msg.text : _cleanAiText(msg.text);
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                  decoration: BoxDecoration(
                                     color: msg.isUser
-                                        ? Colors.white
-                                        : (isDark ? AppTheme.darkText : AppTheme.espresso),
-                                    fontSize: 13.5,
-                                    height: 1.45,
+                                        ? AppTheme.saffron
+                                        : (isDark ? AppTheme.darkSurface : Colors.white),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: msg.isUser
+                                        ? null
+                                        : Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
                                   ),
+                                  child: Text(
+                                    displayText,
+                                    style: TextStyle(
+                                      color: msg.isUser
+                                          ? Colors.white
+                                          : (isDark ? AppTheme.darkText : AppTheme.espresso),
+                                      fontSize: 13.5,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            if (!msg.isUser)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2, left: 4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      constraints: const BoxConstraints(),
+                                      padding: const EdgeInsets.all(6),
+                                      tooltip: 'Helpful',
+                                      onPressed: voted != null ? null : () => _sendAiFeedback(msgIdx, msg.text, true),
+                                      icon: Icon(
+                                        voted == true ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
+                                        size: 14,
+                                        color: voted == true ? AppTheme.herb : AppTheme.muted,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      constraints: const BoxConstraints(),
+                                      padding: const EdgeInsets.all(6),
+                                      tooltip: 'Needs improvement',
+                                      onPressed: voted != null ? null : () => _sendAiFeedback(msgIdx, msg.text, false),
+                                      icon: Icon(
+                                        voted == false ? Icons.thumb_down_rounded : Icons.thumb_down_outlined,
+                                        size: 14,
+                                        color: voted == false ? Colors.red.shade600 : AppTheme.muted,
+                                      ),
+                                    ),
+                                    if (voted != null)
+                                      const Text(
+                                        'Thanks for your feedback!',
+                                        style: TextStyle(fontSize: 10.5, color: AppTheme.muted),
+                                      ),
+                                  ],
                                 ),
-                              );
-                            },
-                          ),
-                        ],
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
                 if (_sending)
                   const Align(
@@ -575,7 +705,7 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Text(
-                        'Checking live menu, stock & vouchers...',
+                        'Checking today’s fresh menu & deals...',
                         style: TextStyle(fontSize: 12, color: AppTheme.muted, fontStyle: FontStyle.italic),
                       ),
                     ),
@@ -630,7 +760,9 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
               ),
             ),
           SafeArea(
+            top: false,
             child: Container(
+              margin: const EdgeInsets.only(bottom: 78),
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
@@ -652,10 +784,10 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                       scale: _listening ? 1.0 + (_micPulse.value * 0.14) : 1.0,
                       child: child,
                     ),
-                    child: IconButton.filledTonal(
+                    child: IconButton.filled(
                       style: IconButton.styleFrom(
-                        backgroundColor: _listening ? Colors.red.shade600 : AppTheme.sandSoft,
-                        foregroundColor: _listening ? Colors.white : AppTheme.espresso,
+                        backgroundColor: _listening ? Colors.red.shade600 : AppTheme.saffron,
+                        foregroundColor: Colors.white,
                       ),
                       tooltip: 'Voice order',
                       onPressed: _sending ? null : _toggleVoice,

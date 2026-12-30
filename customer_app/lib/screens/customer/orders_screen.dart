@@ -39,6 +39,7 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   final _lookupCtrl = TextEditingController();
+  final Map<String, int> _ratedOrders = <String, int>{};
   Timer? _poller;
 
   @override
@@ -47,6 +48,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.read<AuthProvider>().isAuthenticated) {
         context.read<OrdersProvider>().loadOrders();
+        _loadMyRatings();
       }
       final menu = context.read<MenuProvider>();
       if (menu.items.isEmpty && !menu.loading) {
@@ -68,6 +70,178 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _poller?.cancel();
     _lookupCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadMyRatings() async {
+    try {
+      final map = await context.read<FeedbackService>().fetchMyOrderRatings();
+      if (mounted) {
+        setState(() {
+          _ratedOrders
+            ..clear()
+            ..addAll(map);
+        });
+      }
+    } catch (_) {
+      // Non-blocking
+    }
+  }
+
+  Future<void> _openRatingSheet(OrderModel order) async {
+    int overall = 5;
+    final dishRatings = <String, int>{
+      for (final item in order.items) item.menuItemId: 5,
+    };
+    final commentCtrl = TextEditingController();
+    bool submitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              4,
+              20,
+              20 + MediaQuery.of(ctx).viewInsets.bottom,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'How was ${order.orderNumber}?',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Rate your experience and dishes — your feedback helps our kitchen shine!',
+                    style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Overall Experience', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  Row(
+                    children: List<Widget>.generate(5, (idx) {
+                      final star = idx + 1;
+                      return IconButton(
+                        onPressed: () => setSheetState(() => overall = star),
+                        icon: Icon(
+                          star <= overall ? Icons.star_rounded : Icons.star_outline_rounded,
+                          color: star <= overall ? AppTheme.amberWarm : AppTheme.muted,
+                          size: 34,
+                        ),
+                      );
+                    }),
+                  ),
+                  if (order.items.isNotEmpty) ...<Widget>[
+                    const Divider(height: 18),
+                    const Text('Rate Your Dishes', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    const SizedBox(height: 6),
+                    ...order.items.map((item) {
+                      final cur = dishRatings[item.menuItemId] ?? 5;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: List<Widget>.generate(5, (idx) {
+                                final sVal = idx + 1;
+                                return GestureDetector(
+                                  onTap: () => setSheetState(() => dishRatings[item.menuItemId] = sVal),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                                    child: Icon(
+                                      sVal <= cur ? Icons.star_rounded : Icons.star_outline_rounded,
+                                      size: 20,
+                                      color: sVal <= cur ? AppTheme.amberWarm : AppTheme.muted,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: commentCtrl,
+                    maxLines: 3,
+                    maxLength: 500,
+                    decoration: const InputDecoration(
+                      labelText: 'Share a note (optional)',
+                      hintText: 'Loved the spice level, fresh naan, quick service...',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: submitting
+                          ? null
+                          : () async {
+                              setSheetState(() => submitting = true);
+                              try {
+                                await context.read<FeedbackService>().submitOrderFeedback(
+                                      orderNumber: order.orderNumber,
+                                      rating: overall,
+                                      foodRatings: order.items
+                                          .map(
+                                            (item) => <String, dynamic>{
+                                              'menu_item_id': item.menuItemId,
+                                              'name': item.name,
+                                              'rating': dishRatings[item.menuItemId] ?? overall,
+                                            },
+                                          )
+                                          .toList(),
+                                      comment: commentCtrl.text.trim(),
+                                    );
+                                if (mounted) {
+                                  setState(() => _ratedOrders[order.orderNumber] = overall);
+                                }
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Thank you for rating your meal!')),
+                                  );
+                                }
+                              } catch (err) {
+                                setSheetState(() => submitting = false);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(DioClient.extractErrorMessage(err))),
+                                  );
+                                }
+                              }
+                            },
+                      icon: const Icon(Icons.favorite_rounded, size: 17),
+                      label: Text(submitting ? 'Submitting...' : 'Submit Review'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _lookup() async {
@@ -373,7 +547,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             color: AppTheme.saffron,
                             onRefresh: () => ordersProvider.loadOrders(),
                             child: ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 108),
                               itemCount: orders.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 12),
                               itemBuilder: (_, idx) {
@@ -546,9 +720,32 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                             Text(AppFormatters.formatPkr(order.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                                           ],
                                         ),
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.end,
+                                        Wrap(
+                                          alignment: WrapAlignment.end,
+                                          spacing: 4,
+                                          runSpacing: 2,
                                           children: <Widget>[
+                                            if (order.status == 'Completed' && _ratedOrders.containsKey(order.orderNumber))
+                                              Padding(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: <Widget>[
+                                                    const Icon(Icons.star_rounded, size: 16, color: AppTheme.amberWarm),
+                                                    const SizedBox(width: 2),
+                                                    Text(
+                                                      'Rated ${_ratedOrders[order.orderNumber]}/5',
+                                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.amberWarm),
+                                                    ),
+                                                  ],
+                                                ),
+                                              )
+                                            else if (order.status == 'Completed')
+                                              TextButton.icon(
+                                                onPressed: () => _openRatingSheet(order),
+                                                icon: const Icon(Icons.star_outline_rounded, size: 16, color: AppTheme.amberWarm),
+                                                label: const Text('Rate & Review', style: TextStyle(fontSize: 12, color: AppTheme.amberWarm, fontWeight: FontWeight.w700)),
+                                              ),
                                             TextButton.icon(
                                               onPressed: () => _showReceipt(order),
                                               icon: const Icon(Icons.receipt_long_rounded, size: 16),

@@ -63,22 +63,66 @@ def calculate_order_bill(
     effective_tax = settings.default_tax_rate if tax_rate is None else float(tax_rate)
     base = order_repo.price_items_from_db(requested_items, tax_rate=effective_tax, db=db)
 
-    # Preserve optional item-level notes alongside verified DB snapshots
+    # Preserve optional item-level notes AND compute authoritative addon pricing from MongoDB
     notes_by_item: dict[str, str] = {}
+    addons_req_by_item: dict[str, list[dict[str, Any]]] = {}
     for entry in requested_items:
+        key = str(entry["menu_item_id"])
         note = entry.get("notes")
         if note and str(note).strip():
-            key = str(entry["menu_item_id"])
             existing = notes_by_item.get(key)
             cleaned = str(note).strip()[:200]
             notes_by_item[key] = f"{existing}; {cleaned}"[:200] if existing else cleaned
+        raw_addons = entry.get("selected_addons") or []
+        if raw_addons:
+            addons_req_by_item.setdefault(key, []).extend(raw_addons)
 
+    from app.repositories import menu_repo
+
+    recomputed_subtotal = 0.0
     for snap in base["items"]:
-        snap["notes"] = notes_by_item.get(str(snap["menu_item_id"]))
+        key = str(snap["menu_item_id"])
+        snap["notes"] = notes_by_item.get(key)
+        req_addons = addons_req_by_item.get(key, [])
+        verified_addons: list[dict[str, Any]] = []
+        addons_unit_extra = 0.0
+        if req_addons:
+            menu_doc = menu_repo.get_menu_item_by_id(snap["menu_item_id"], db=db)
+            groups = (menu_doc or {}).get("addon_groups") or []
+            lookup: dict[tuple[str, str], tuple[str, str, float]] = {}
+            for grp in groups:
+                gname = str(grp.get("name", "")).strip()
+                for opt in grp.get("options") or []:
+                    oname = str(opt.get("name", "")).strip()
+                    oprice = round(max(0.0, float(opt.get("extra_price", 0.0))), 2)
+                    lookup[(gname.lower(), oname.lower())] = (gname, oname, oprice)
+            seen: set[tuple[str, str]] = set()
+            for req in req_addons:
+                gk = str(req.get("group_name", "")).strip().lower()
+                ok = str(req.get("option_name", "")).strip().lower()
+                if (gk, ok) in lookup and (gk, ok) not in seen:
+                    seen.add((gk, ok))
+                    gname, oname, oprice = lookup[(gk, ok)]
+                    addons_unit_extra += oprice
+                    verified_addons.append(
+                        {"group_name": gname, "option_name": oname, "extra_price": oprice}
+                    )
+        if verified_addons:
+            snap["unit_price"] = round(float(snap["unit_price"]) + addons_unit_extra, 2)
+            snap["line_total"] = round(snap["unit_price"] * int(snap["quantity"]), 2)
+            snap["selected_addons"] = verified_addons
+            addon_label = ", ".join(
+                f"+{a['option_name']}" + (f" (Rs. {a['extra_price']:,.0f})" if a['extra_price'] > 0 else "")
+                for a in verified_addons
+            )
+            snap["notes"] = f"{addon_label} | {snap['notes']}"[:200] if snap["notes"] else addon_label[:200]
+        else:
+            snap["selected_addons"] = []
+        recomputed_subtotal += float(snap["line_total"])
 
-    subtotal = round(float(base["subtotal"]), 2)
+    subtotal = round(recomputed_subtotal, 2)
     delivery_fee = compute_delivery_fee(order_type)
-    tax_amount = round(float(base["tax_amount"]), 2)
+    tax_amount = round(subtotal * float(effective_tax), 2)
 
     discount_amount = 0.0
     voucher_code: str | None = None

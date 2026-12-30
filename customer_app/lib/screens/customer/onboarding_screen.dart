@@ -28,7 +28,7 @@ const List<_OnboardSlide> _slides = <_OnboardSlide>[
     icon: Icons.auto_awesome_rounded,
     eyebrow: 'BUDGET-AWARE AI',
     title: 'Order naturally with Orderyar AI Chef.',
-    body: 'Tell our Gemini assistant what you crave and your PKR budget. It checks stock, calculates exact bills, and suggests alternatives.',
+    body: 'Just tell your AI food buddy what you crave and your budget — we’ll craft the tastiest match with real prices and instant alternatives!',
   ),
   _OnboardSlide(
     icon: Icons.verified_rounded,

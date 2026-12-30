@@ -59,7 +59,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           '${cart.itemCount} items · ${cart.orderType.replaceAll('_', ' ')}'
           '${cart.tableNumber != null ? ' (Table ${cart.tableNumber})' : ''}\n'
           'Estimated ${AppFormatters.formatPkr(cart.total)}\n\n'
-          'The backend will verify live stock, voucher rules, and calculate the final bill.',
+          'We will confirm fresh availability and your final bill right away.',
         ),
         actions: <Widget>[
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),

@@ -7,6 +7,7 @@ import AdminLayout from './layouts/AdminLayout.jsx';
 const ActivityLogPage = lazy(() => import('./pages/ActivityLogPage.jsx'));
 const CancellationsPage = lazy(() => import('./pages/CancellationsPage.jsx'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage.jsx'));
 const InventoryPage = lazy(() => import('./pages/InventoryPage.jsx'));
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const MenuItemFormPage = lazy(() => import('./pages/MenuItemFormPage.jsx'));
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/orders" element={<Suspense fallback={<PageFallback />}><OrdersPage /></Suspense>} />
           <Route path="/orders/:orderRef" element={<Suspense fallback={<PageFallback />}><OrderDetailPage /></Suspense>} />
           <Route path="/cancellations" element={<Suspense fallback={<PageFallback />}><CancellationsPage /></Suspense>} />
+          <Route path="/feedback" element={<Suspense fallback={<PageFallback />}><FeedbackPage /></Suspense>} />
           <Route path="/activity" element={<Suspense fallback={<PageFallback />}><ActivityLogPage /></Suspense>} />
           <Route path="/vouchers" element={<Suspense fallback={<PageFallback />}><VouchersPage /></Suspense>} />
           <Route path="/qr" element={<Suspense fallback={<PageFallback />}><QRManagementPage /></Suspense>} />

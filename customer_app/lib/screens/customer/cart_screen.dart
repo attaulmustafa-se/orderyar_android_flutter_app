@@ -54,7 +54,7 @@ class _CartScreenState extends State<CartScreen> {
       cart.syncStockResults(results);
       if (!silent && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Prices & stock refreshed from MongoDB.')),
+          const SnackBar(content: Text('Prices & dish availability updated!')),
         );
       }
     } catch (err) {

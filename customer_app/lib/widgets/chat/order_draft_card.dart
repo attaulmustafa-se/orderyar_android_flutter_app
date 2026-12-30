@@ -183,11 +183,11 @@ class OrderDraftCard extends StatelessWidget {
                 const Text('Verified Total', style: TextStyle(fontWeight: FontWeight.w700)),
                 Text(
                   AppFormatters.formatPkr(draft.total),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.saffron,
-                  ),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.crimsonPrice,
+                ),
                 ),
               ],
             ),
@@ -219,19 +219,19 @@ class OrderDraftCard extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: <Widget>[
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: (draft.canConfirm && !confirming) ? onConfirm : null,
-                    icon: confirming
-                        ? const SizedBox(
-                            height: 16,
-                            width: 16,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check_circle_outline_rounded, size: 18),
-                    label: const Text('Confirm Order'),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: (draft.canConfirm && !confirming) ? onConfirm : null,
+                      icon: confirming
+                          ? const SizedBox(
+                              height: 16,
+                              width: 16,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            )
+                          : const Icon(Icons.check_circle_outline_rounded, size: 18),
+                      label: Text('Confirm Order · ${AppFormatters.formatPkr(draft.total)}'),
+                    ),
                   ),
-                ),
                 const SizedBox(width: 8),
                 OutlinedButton(
                   onPressed: confirming ? null : onCancel,

@@ -1,31 +1,63 @@
 import 'package:flutter/material.dart';
 
-/// Material 3 theme using Orderyar's warm, sophisticated food-tech palette.
+/// Material 3 theme faithfully matching the Google Stitch "Orderyar Bistro" design system.
+///
+/// Palette:
+/// - Light: Warm Cream `#F7F1E9` ground, crisp White `#FFFFFF` cards, Burgundy `#681C32` CTAs,
+///   Blush `#F2DFDF` soft containers, Crimson `#A8324A` prices, Gold `#E8B85D` discount badges.
+/// - Dark: Evening Dining `#1A1518` ground, `#251E22` cards, `#F2B8C6` rose accents, `#681C32` CTAs.
 class AppTheme {
   const AppTheme._();
 
-  static const Color cream = Color(0xFFFAF7F2);
+  // Stitch Light Tokens
+  static const Color cream = Color(0xFFF7F1E9);
   static const Color surface = Colors.white;
-  static const Color sandBorder = Color(0xFFEAE2D6);
-  static const Color sandSoft = Color(0xFFF3ECE1);
-  static const Color espresso = Color(0xFF1F1A17);
-  static const Color muted = Color(0xFF6E6259);
-  static const Color saffron = Color(0xFFC84B28);
-  static const Color saffronDark = Color(0xFFA93B1D);
-  static const Color saffronSoft = Color(0xFFFCECE7);
-  static const Color herb = Color(0xFF2E6F4E);
-  static const Color herbSoft = Color(0xFFE9F5EE);
-  static const Color amberWarm = Color(0xFFD98A1C);
-  static const Color amberSoft = Color(0xFFFFF5E5);
-  static const Color goldAccent = Color(0xFFF4A261);
+  static const Color sandBorder = Color(0xFFE3DAD0);
+  static const Color sandSoft = Color(0xFFF2DFDF); // Stitch Blush secondary
+  static const Color espresso = Color(0xFF252329); // Stitch Heading Ink
+  static const Color muted = Color(0xFF5A555E); // Stitch On-Surface Variant
+  static const Color saffron = Color(0xFF681C32); // Stitch Burgundy CTA primary
+  static const Color saffronDark = Color(0xFF4D1223);
+  static const Color saffronSoft = Color(0xFFF2DFDF); // Stitch Blush container
+  static const Color crimsonPrice = Color(0xFFA8324A); // Stitch Crimson price text
+  static const Color herb = Color(0xFF2E6F4E); // Stitch Herb Green
+  static const Color herbSoft = Color(0xFFC0FFD7); // Stitch Mint In-Stock pill
+  static const Color amberWarm = Color(0xFFE8B85D); // Stitch Discount Gold
+  static const Color amberSoft = Color(0xFFFDF2DA);
+  static const Color goldAccent = Color(0xFFE8B85D);
+
+  // Stitch Evening Dark Mode Tokens
+  static const Color darkBg = Color(0xFF1A1518);
+  static const Color darkSurface = Color(0xFF251E22);
+  static const Color darkContainer = Color(0xFF2D2429);
+  static const Color darkBorder = Color(0xFF3D3238);
+  static const Color darkText = Color(0xFFF7F1E9);
+  static const Color darkMuted = Color(0xFFD3C8CD);
+  static const Color darkPrimary = Color(0xFFF2B8C6);
+
+  static List<BoxShadow> softShadow(bool isDark) => <BoxShadow>[
+        BoxShadow(
+          color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.06),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ];
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: saffron,
       primary: saffron,
       onPrimary: Colors.white,
-      secondary: espresso,
+      primaryContainer: sandSoft,
+      onPrimaryContainer: saffron,
+      secondary: crimsonPrice,
       onSecondary: Colors.white,
+      secondaryContainer: amberWarm,
+      onSecondaryContainer: espresso,
+      tertiary: herb,
+      onTertiary: Colors.white,
+      tertiaryContainer: herbSoft,
+      onTertiaryContainer: const Color(0xFF002112),
       surface: surface,
       onSurface: espresso,
       brightness: Brightness.light,
@@ -44,7 +76,7 @@ class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: espresso,
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
         ),
@@ -62,21 +94,21 @@ class AppTheme {
         filled: true,
         fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        hintStyle: const TextStyle(color: Color(0xFF9A8E83), fontSize: 14),
+        hintStyle: const TextStyle(color: Color(0xFF8B848E), fontSize: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           borderSide: const BorderSide(color: sandBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           borderSide: const BorderSide(color: sandBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           borderSide: const BorderSide(color: saffron, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: Colors.redAccent),
         ),
       ),
@@ -87,60 +119,45 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: espresso,
+          backgroundColor: sandSoft.withValues(alpha: 0.45),
+          foregroundColor: saffron,
           side: const BorderSide(color: sandBorder),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        indicatorColor: saffronSoft,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 11,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? saffron : muted,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? saffron : muted,
-            size: 23,
-          );
-        }),
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: sandBorder),
+        selectedColor: saffron,
+        backgroundColor: surface,
+        labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: espresso,
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }
 
-  static const Color darkBg = Color(0xFF14110F);
-  static const Color darkSurface = Color(0xFF1F1A17);
-  static const Color darkBorder = Color(0xFF332C26);
-  static const Color darkText = Color(0xFFF5EFE8);
-  static const Color darkMuted = Color(0xFFB5A89D);
-
   static ThemeData get dark {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: saffron,
-      primary: saffron,
-      onPrimary: Colors.white,
-      secondary: goldAccent,
+      primary: darkPrimary,
+      onPrimary: const Color(0xFF4B0C20),
+      primaryContainer: saffron,
+      onPrimaryContainer: Colors.white,
+      secondary: amberWarm,
       onSecondary: espresso,
+      tertiary: const Color(0xFF92D5AD),
       surface: darkSurface,
       onSurface: darkText,
       brightness: Brightness.dark,
@@ -160,7 +177,7 @@ class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: darkText,
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
         ),
@@ -178,18 +195,18 @@ class AppTheme {
         filled: true,
         fillColor: darkSurface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        hintStyle: const TextStyle(color: Color(0xFF8B7F75), fontSize: 14),
+        hintStyle: const TextStyle(color: Color(0xFF9D9197), fontSize: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           borderSide: const BorderSide(color: darkBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           borderSide: const BorderSide(color: darkBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: goldAccent, width: 1.5),
+          borderRadius: BorderRadius.circular(999),
+          borderSide: const BorderSide(color: darkPrimary, width: 1.5),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -199,23 +216,30 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: darkText,
+          foregroundColor: darkPrimary,
           side: const BorderSide(color: darkBorder),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         ),
+      ),
+      chipTheme: const ChipThemeData(
+        shape: StadiumBorder(),
+        side: BorderSide(color: darkBorder),
+        selectedColor: saffron,
+        backgroundColor: darkContainer,
+        labelStyle: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: darkText),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF2B241F),
-        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: darkContainer,
+        contentTextStyle: const TextStyle(color: darkText, fontSize: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }

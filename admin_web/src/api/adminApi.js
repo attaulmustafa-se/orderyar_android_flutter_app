@@ -207,7 +207,13 @@ export async function fetchActivityLogs(params = {}) {
   return data;
 }
 
-// Account Security
+// Customer Reviews, Food Ratings & AI Chat Feedback
+export async function fetchFeedbackSummary(feedbackType) {
+  const { data } = await apiClient.get('/admin/feedback', {
+    params: feedbackType ? { feedback_type: feedbackType } : undefined,
+  });
+  return data;
+}
 export async function changeAdminPassword(payload) {
   const { data } = await apiClient.post('/auth/change-password', payload);
   return data;

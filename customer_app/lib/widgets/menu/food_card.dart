@@ -7,9 +7,8 @@ import '../../core/utils/formatters.dart';
 import '../../models/menu_item.dart';
 import '../../providers/cart_provider.dart';
 import '../common/dish_image.dart';
-import '../common/state_views.dart';
 
-/// Reusable rounded food card displaying live MongoDB price, stock badge, and quick add.
+/// Stitch-styled 2-column food card: rounded photo, mint stock pill, Crimson price, circular Burgundy `+` button.
 class FoodCard extends StatelessWidget {
   const FoodCard({super.key, required this.item});
 
@@ -19,94 +18,121 @@ class FoodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
     final qty = cart.quantityOf(item.id);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final stock = item.stockQuantity ?? 0;
+    final isLow = item.canOrder && stock > 0 && stock <= (item.lowStockThreshold ?? 5);
 
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkSurface : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
+        boxShadow: AppTheme.softShadow(isDark),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/menu/${item.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            // Food Photo
-            AspectRatio(
-              aspectRatio: 16 / 11,
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  Hero(
-                    tag: 'dish-${item.id}',
-                    child: DishImage(url: item.imageUrl, fit: BoxFit.cover),
-                  ),
-                  if (!item.canOrder)
-                    Container(color: Colors.black.withValues(alpha: 0.25)),
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: StockBadge(
-                      isAvailable: item.isAvailable,
-                      stockQuantity: item.stockQuantity,
-                      lowStockThreshold: item.lowStockThreshold ?? 5,
-                    ),
-                  ),
-                  if (item.hasArModel)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.espresso.withValues(alpha: 0.88),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(Icons.view_in_ar_rounded, color: AppTheme.goldAccent, size: 11),
-                            SizedBox(width: 3),
-                            Text(
-                              '3D',
-                              style: TextStyle(
-                                color: AppTheme.goldAccent,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                              ),
+            // Dish Photo with top-left Mint/Gold stock pill
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: AspectRatio(
+                aspectRatio: 16 / 11.5,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      Hero(
+                        tag: 'dish-${item.id}',
+                        child: DishImage(url: item.imageUrl, fit: BoxFit.cover),
+                      ),
+                      if (!item.canOrder)
+                        Container(color: Colors.black.withValues(alpha: 0.35)),
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: !item.canOrder
+                                ? Colors.red.shade700
+                                : (isLow ? AppTheme.amberWarm : AppTheme.herbSoft),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            !item.canOrder
+                                ? 'Sold Out'
+                                : (isLow ? '$stock Left' : 'In Stock'),
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: !item.canOrder
+                                  ? Colors.white
+                                  : (isLow ? AppTheme.espresso : const Color(0xFF002112)),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                      if (item.hasArModel)
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(Icons.view_in_ar_rounded, color: AppTheme.saffron, size: 11),
+                                SizedBox(width: 2),
+                                Text(
+                                  '3D',
+                                  style: TextStyle(
+                                    color: AppTheme.saffron,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            // Body
+            // Card Body
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    if (item.categoryName != null)
-                      Text(
-                        item.categoryName!.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                          color: AppTheme.saffron,
-                        ),
-                      ),
-                    const SizedBox(height: 2),
                     Text(
                       item.name,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.espresso,
-                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? AppTheme.darkText : AppTheme.espresso,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${item.prepTimeMinutes} mins · ${item.categoryName ?? 'Signature'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? AppTheme.darkMuted : AppTheme.muted,
                       ),
                     ),
                     const Spacer(),
@@ -118,31 +144,39 @@ class FoodCard extends StatelessWidget {
                             AppFormatters.formatPkr(item.price),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
+                            style: TextStyle(
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.espresso,
+                              color: isDark ? AppTheme.amberWarm : AppTheme.crimsonPrice,
                             ),
                           ),
                         ),
                         if (!item.canOrder)
-                          const Text(
+                          Text(
                             'Out',
-                            style: TextStyle(fontSize: 11, color: AppTheme.muted, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? AppTheme.darkMuted : AppTheme.muted,
+                              fontWeight: FontWeight.w600,
+                            ),
                           )
                         else if (qty > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppTheme.saffronSoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '×$qty',
-                              style: const TextStyle(
+                          InkWell(
+                            onTap: () => cart.addItem(item),
+                            borderRadius: BorderRadius.circular(99),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                              decoration: BoxDecoration(
                                 color: AppTheme.saffron,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                '$qty',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           )
@@ -158,15 +192,15 @@ class FoodCard extends StatelessWidget {
                                   );
                               }
                             },
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(99),
                             child: Container(
-                              height: 30,
-                              width: 30,
-                              decoration: BoxDecoration(
-                                color: AppTheme.espresso,
-                                borderRadius: BorderRadius.circular(10),
+                              height: 32,
+                              width: 32,
+                              decoration: const BoxDecoration(
+                                color: AppTheme.saffron,
+                                shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.add_rounded, color: Colors.white, size: 18),
+                              child: const Icon(Icons.add_rounded, color: Colors.white, size: 19),
                             ),
                           ),
                       ],

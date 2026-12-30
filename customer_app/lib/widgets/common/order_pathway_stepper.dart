@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// 5-dot connected pathway stepper: Cart -> Billing -> Address -> Checkout -> Tracking.
+/// Stitch-styled 5-dot connected pathway stepper:
+/// Completed = Herb Green check, Active = Burgundy dot, Pending = Soft Blush.
 class OrderPathwayStepper extends StatelessWidget {
   const OrderPathwayStepper({
     super.key,
@@ -17,16 +18,18 @@ class OrderPathwayStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final inactiveColor = isDark ? AppTheme.darkBorder : AppTheme.sandBorder;
+    final inactiveColor = isDark ? AppTheme.darkBorder : const Color(0xFFD9CECB);
+    final lineInactive = isDark ? AppTheme.darkBorder : AppTheme.sandSoft;
     final textInactive = isDark ? AppTheme.darkMuted : AppTheme.muted;
-    final textActive = isDark ? AppTheme.darkText : AppTheme.espresso;
+    final textActive = isDark ? AppTheme.darkPrimary : AppTheme.saffron;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: inactiveColor),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
+        boxShadow: AppTheme.softShadow(isDark),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -40,7 +43,7 @@ class OrderPathwayStepper extends StatelessWidget {
                   child: Container(
                     height: 3,
                     decoration: BoxDecoration(
-                      color: done ? AppTheme.saffron : inactiveColor,
+                      color: done ? AppTheme.herb : lineInactive,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -51,15 +54,17 @@ class OrderPathwayStepper extends StatelessWidget {
               final active = step == currentStep;
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                height: active ? 22 : 18,
-                width: active ? 22 : 18,
+                height: active ? 26 : 22,
+                width: active ? 26 : 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: (completed || active) ? AppTheme.saffron : inactiveColor,
+                  color: completed
+                      ? AppTheme.herb
+                      : (active ? AppTheme.saffron : (isDark ? AppTheme.darkContainer : AppTheme.sandSoft)),
                   boxShadow: active
                       ? <BoxShadow>[
                           BoxShadow(
-                            color: AppTheme.saffron.withValues(alpha: 0.4),
+                            color: AppTheme.saffron.withValues(alpha: 0.35),
                             blurRadius: 8,
                             spreadRadius: 1,
                           ),
@@ -67,19 +72,28 @@ class OrderPathwayStepper extends StatelessWidget {
                       : null,
                 ),
                 child: completed
-                    ? const Icon(Icons.check_rounded, size: 12, color: Colors.white)
+                    ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
                     : active
                         ? Center(
                             child: Container(
-                              height: 7,
-                              width: 7,
+                              height: 8,
+                              width: 8,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Colors.white,
                               ),
                             ),
                           )
-                        : null,
+                        : Center(
+                            child: Container(
+                              height: 7,
+                              width: 7,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: inactiveColor,
+                              ),
+                            ),
+                          ),
               );
             }),
           ),
@@ -97,9 +111,9 @@ class OrderPathwayStepper extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 10,
                     fontWeight: active ? FontWeight.w800 : (completed ? FontWeight.w700 : FontWeight.w500),
-                    color: active ? AppTheme.saffron : (completed ? textActive : textInactive),
+                    color: active ? textActive : (completed ? (isDark ? AppTheme.darkText : AppTheme.espresso) : textInactive),
                   ),
                 ),
               );

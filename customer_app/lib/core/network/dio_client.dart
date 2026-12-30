@@ -62,7 +62,7 @@ class DioClient {
     if (error is DioException) {
       // Connectivity & timeout failures
       if (error.type == DioExceptionType.connectionError) {
-        return 'No internet connection or cannot reach Orderyar server (${AppConfig.apiBaseUrl}).';
+        return 'No internet connection. Please check your Wi-Fi or mobile data and try again.';
       }
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.sendTimeout ||
@@ -105,10 +105,10 @@ class DioClient {
         return 'The AI assistant service is temporarily unavailable. Please try again later.';
       }
       if (status != null && status >= 500) {
-        return 'The Orderyar server encountered an error. Please try again shortly.';
+        return 'Something went wrong on our side. Please try again in a moment.';
       }
       if (error.response == null || data == null || data.toString().trim().isEmpty) {
-        return 'Received an empty response from the server. Please retry.';
+        return 'Could not load data right now. Please retry.';
       }
       return error.message ?? 'Network request failed.';
     }

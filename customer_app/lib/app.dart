@@ -38,6 +38,7 @@ class _OrderyarAppState extends State<OrderyarApp> {
   late final VoucherService _voucherService;
   late final QrService _qrService;
   late final CancellationService _cancellationService;
+  late final FeedbackService _feedbackService;
   late final AuthProvider _authProvider;
   late final CartProvider _cartProvider;
   late final OrdersProvider _ordersProvider;
@@ -62,6 +63,7 @@ class _OrderyarAppState extends State<OrderyarApp> {
     _voucherService = VoucherService(_dioClient);
     _qrService = QrService(_dioClient);
     _cancellationService = CancellationService(_dioClient);
+    _feedbackService = FeedbackService(_dioClient);
     _authProvider = AuthProvider(_authService, _dioClient);
     _cartProvider = CartProvider();
     _ordersProvider = OrdersProvider(_orderService);
@@ -87,6 +89,7 @@ class _OrderyarAppState extends State<OrderyarApp> {
         Provider<VoucherService>.value(value: _voucherService),
         Provider<QrService>.value(value: _qrService),
         Provider<CancellationService>.value(value: _cancellationService),
+        Provider<FeedbackService>.value(value: _feedbackService),
         ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
         ChangeNotifierProvider<CartProvider>.value(value: _cartProvider),
         ChangeNotifierProvider<OrdersProvider>.value(value: _ordersProvider),

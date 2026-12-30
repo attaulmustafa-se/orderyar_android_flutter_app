@@ -9,6 +9,7 @@ from app.api.v1 import (
     cancellations,
     cart,
     categories,
+    feedback,
     health,
     inventory,
     menu,
@@ -40,3 +41,4 @@ api_router.include_router(reports.router, prefix="/reports", tags=["Sales Report
 api_router.include_router(agent.router, prefix="/agent", tags=["AI Ordering Agent"])
 api_router.include_router(settings.router, prefix="/settings", tags=["Restaurant & Subscription"])
 api_router.include_router(activity.router, tags=["Activity Log"])
+api_router.include_router(feedback.router, tags=["Feedback & Ratings"])

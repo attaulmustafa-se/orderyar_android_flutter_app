@@ -18,6 +18,7 @@ class CollectionName(str, Enum):
     QR_CODES = "qr_codes"
     UPLOADED_IMAGES = "uploaded_images"
     AUDIT_LOGS = "audit_logs"
+    FEEDBACK = "feedback"
 
 
 class UserRole(str, Enum):

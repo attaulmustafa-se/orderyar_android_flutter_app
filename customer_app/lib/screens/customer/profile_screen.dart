@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -11,7 +10,7 @@ import '../../providers/orders_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/common/state_views.dart';
 
-/// Customer Profile Screen with multilingual selector (English / اردو RTL / Roman Urdu) & QR shortcut.
+/// Stitch-styled Profile & Settings Screen with 2-col quick tiles, Warm Dark Mode, Language pills & clean footer.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -20,19 +19,42 @@ class ProfileScreen extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final localeProvider = context.watch<LocaleProvider>();
     final themeProvider = context.watch<ThemeProvider>();
+    final orders = context.watch<OrdersProvider>().orders;
     final s = localeProvider.strings;
     final cartCount = context.watch<CartProvider>().itemCount;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final appearanceCard = Card(
+    final cardBg = isDark ? AppTheme.darkSurface : Colors.white;
+    final borderClr = isDark ? AppTheme.darkBorder : AppTheme.sandBorder;
+    final ink = isDark ? AppTheme.darkText : AppTheme.espresso;
+    final muted = isDark ? AppTheme.darkMuted : AppTheme.muted;
+
+    final activeCount = orders.where((o) => o.status != 'Completed' && o.status != 'Cancelled').length;
+    final pastCount = orders.where((o) => o.status == 'Completed').length;
+
+    final appearanceCard = Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: borderClr),
+        boxShadow: AppTheme.softShadow(isDark),
+      ),
       child: SwitchListTile(
-        secondary: Icon(
-          themeProvider.isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-          color: AppTheme.saffron,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        secondary: Container(
+          height: 40,
+          width: 40,
+          decoration: const BoxDecoration(color: AppTheme.saffron, shape: BoxShape.circle),
+          child: Icon(
+            themeProvider.isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+            color: AppTheme.amberWarm,
+            size: 20,
+          ),
         ),
-        title: const Text('Dark Mode', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        title: Text('Warm Dark Mode', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ink)),
         subtitle: Text(
-          themeProvider.isDark ? 'Warm espresso dark theme active' : 'Classic warm cream theme active',
-          style: const TextStyle(fontSize: 12),
+          themeProvider.isDark ? 'Cozy evening dining palette active' : 'Switch to cozy evening dining palette',
+          style: TextStyle(fontSize: 12, color: muted),
         ),
         value: themeProvider.isDark,
         activeThumbColor: AppTheme.saffron,
@@ -40,38 +62,64 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
 
-    final languageCard = Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                const Icon(Icons.translate_rounded, color: AppTheme.saffron, size: 20),
-                const SizedBox(width: 8),
-                Text(s.language, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<String>(
-              segments: const <ButtonSegment<String>>[
-                ButtonSegment<String>(value: 'en', label: Text('English')),
-                ButtonSegment<String>(value: 'roman_ur', label: Text('Roman Urdu')),
-                ButtonSegment<String>(value: 'ur', label: Text('اردو')),
-              ],
-              selected: <String>{localeProvider.code},
-              onSelectionChanged: (selection) {
-                if (selection.isNotEmpty) {
-                  localeProvider.setLanguage(
-                    selection.first,
-                    syncBackend: auth.isAuthenticated,
-                  );
-                }
-              },
-            ),
-          ],
-        ),
+    final languageCard = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: borderClr),
+        boxShadow: AppTheme.softShadow(isDark),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.translate_rounded, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron, size: 20),
+              const SizedBox(width: 8),
+              Text(s.language, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ink)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: <MapEntry<String, String>>[
+              const MapEntry('en', 'English'),
+              const MapEntry('roman_ur', 'Roman Urdu'),
+              const MapEntry('ur', 'اردو RTL'),
+            ].map((entry) {
+              final selected = localeProvider.code == entry.key;
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: entry.key == 'ur' ? 0 : 8),
+                  child: InkWell(
+                    onTap: () => localeProvider.setLanguage(entry.key, syncBackend: auth.isAuthenticated),
+                    borderRadius: BorderRadius.circular(99),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppTheme.saffron
+                            : (isDark ? AppTheme.darkContainer : AppTheme.sandSoft),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        entry.value,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? Colors.white : ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
 
@@ -79,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(title: Text(s.navProfile)),
         body: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
           children: <Widget>[
             appearanceCard,
             const SizedBox(height: 12),
@@ -88,7 +136,7 @@ class ProfileScreen extends StatelessWidget {
             EmptyStateView(
               icon: Icons.person_outline_rounded,
               title: 'Sign in to Orderyar',
-              subtitle: 'Manage your account, view past orders, and order with the AI Chef.',
+              subtitle: 'Manage your account, view past orders, and chat with your AI Host.',
               action: ElevatedButton(
                 onPressed: () => context.push('/login'),
                 child: Text(s.signIn),
@@ -101,90 +149,132 @@ class ProfileScreen extends StatelessWidget {
 
     final user = auth.user!;
     return Scaffold(
-      appBar: AppBar(title: Text(s.navProfile)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: AppTheme.espresso,
-                    child: Text(
-                      user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
-                      style: const TextStyle(
-                        color: AppTheme.goldAccent,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(user.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                        Text(user.email, style: const TextStyle(color: AppTheme.muted, fontSize: 13)),
-                        if (user.phone != null)
-                          Text(user.phone!, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                ],
+      appBar: AppBar(
+        title: Text(s.navProfile),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppTheme.amberWarm,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: const Text(
+                  'Valued Guest',
+                  style: TextStyle(color: AppTheme.espresso, fontSize: 11, fontWeight: FontWeight.w800),
+                ),
               ),
             ),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
+        children: <Widget>[
+          // Avatar Card
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: borderClr),
+              boxShadow: AppTheme.softShadow(isDark),
+            ),
+            child: Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: AppTheme.saffron,
+                  child: Text(
+                    user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
+                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(user.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
+                      Text(user.email, style: TextStyle(color: muted, fontSize: 13)),
+                      if (user.phone != null && user.phone!.isNotEmpty)
+                        Text(user.phone!, style: TextStyle(color: muted, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // 2-Column Quick Action Tiles (Stitch!)
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.qr_code_scanner_rounded,
+                  iconBg: isDark ? AppTheme.darkContainer : AppTheme.sandSoft,
+                  iconColor: isDark ? AppTheme.darkPrimary : AppTheme.saffron,
+                  title: 'QR Scanner',
+                  subtitle: 'Scan table code',
+                  cardBg: cardBg,
+                  borderClr: borderClr,
+                  ink: ink,
+                  muted: muted,
+                  isDark: isDark,
+                  onTap: () => context.push('/qr-scan'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.receipt_long_rounded,
+                  iconBg: isDark ? const Color(0xFF1F382B) : AppTheme.herbSoft,
+                  iconColor: isDark ? const Color(0xFF92D5AD) : const Color(0xFF002112),
+                  title: 'Orders',
+                  subtitle: '$activeCount active · $pastCount past',
+                  cardBg: cardBg,
+                  borderClr: borderClr,
+                  ink: ink,
+                  muted: muted,
+                  isDark: isDark,
+                  onTap: () => context.go('/orders'),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           appearanceCard,
           const SizedBox(height: 14),
           languageCard,
           const SizedBox(height: 14),
-          Card(
+          Container(
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: borderClr),
+              boxShadow: AppTheme.softShadow(isDark),
+            ),
             child: Column(
               children: <Widget>[
                 ListTile(
-                  leading: const Icon(Icons.qr_code_scanner_rounded, color: AppTheme.saffron),
-                  title: Text(s.scanQr, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push('/qr-scan'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.shopping_bag_outlined, color: AppTheme.saffron),
-                  title: Text(s.cart, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: Text('$cartCount'),
+                  leading: Icon(Icons.shopping_bag_outlined, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron),
+                  title: Text(s.cart, style: TextStyle(fontWeight: FontWeight.w600, color: ink)),
+                  trailing: Text('$cartCount', style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
                   onTap: () => context.push('/cart'),
                 ),
-                const Divider(height: 1),
+                Divider(height: 1, color: borderClr),
                 ListTile(
-                  leading: const Icon(Icons.receipt_long_outlined, color: AppTheme.saffron),
-                  title: Text(s.myOrders, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.go('/orders'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.auto_awesome_outlined, color: AppTheme.saffron),
-                  title: Text(s.aiTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  leading: Icon(Icons.auto_awesome_outlined, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron),
+                  title: Text(s.aiTitle, style: TextStyle(fontWeight: FontWeight.w600, color: ink)),
+                  trailing: Icon(Icons.chevron_right_rounded, color: muted),
                   onTap: () => context.go('/assistant'),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.cloud_outlined, color: AppTheme.muted),
-              title: const Text('Backend API Endpoint', style: TextStyle(fontSize: 13)),
-              subtitle: Text(AppConfig.apiBaseUrl, style: const TextStyle(fontSize: 11.5)),
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: () async {
               await auth.logout();
@@ -194,13 +284,82 @@ class ProfileScreen extends StatelessWidget {
               }
             },
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.red.shade700,
+              foregroundColor: Colors.red.shade600,
               side: BorderSide(color: Colors.red.shade200),
             ),
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: Text(s.signOut),
           ),
+          const SizedBox(height: 20),
+          // Clean consumer brand footer (ZERO technical jargon!)
+          Column(
+            children: <Widget>[
+              Text('Orderyar Bistro', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ink)),
+              const SizedBox(height: 2),
+              Text('Version 1.0.2 · Freshly Crafted', style: TextStyle(fontSize: 11.5, color: muted)),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.cardBg,
+    required this.borderClr,
+    required this.ink,
+    required this.muted,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final Color cardBg;
+  final Color borderClr;
+  final Color ink;
+  final Color muted;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderClr),
+          boxShadow: AppTheme.softShadow(isDark),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(height: 10),
+            Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ink)),
+            const SizedBox(height: 2),
+            Text(subtitle, style: TextStyle(fontSize: 11.5, color: muted)),
+          ],
+        ),
       ),
     );
   }

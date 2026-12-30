@@ -255,13 +255,18 @@ class _MenuScreenState extends State<MenuScreen> {
   @override
   Widget build(BuildContext context) {
     final cartCount = context.watch<CartProvider>().itemCount;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final visibleItems = _sortedItems;
     final filterCount = _activeFilterCount;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Restaurant Menu'),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Orderyar Bistro', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.muted)),
+            Text('Our Kitchen Menu', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+          ],
+        ),
         actions: <Widget>[
           IconButton(
             tooltip: 'Cart',
@@ -305,18 +310,16 @@ class _MenuScreenState extends State<MenuScreen> {
                 const SizedBox(width: 10),
                 Badge(
                   isLabelVisible: filterCount > 0,
-                  backgroundColor: AppTheme.espresso,
-                  label: Text('$filterCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                  backgroundColor: AppTheme.amberWarm,
+                  label: Text('$filterCount', style: const TextStyle(color: AppTheme.espresso, fontSize: 10, fontWeight: FontWeight.w800)),
                   child: SizedBox(
                     height: 50,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: filterCount > 0
-                            ? AppTheme.saffron
-                            : (isDark ? AppTheme.darkSurface : AppTheme.espresso),
+                        backgroundColor: AppTheme.saffron,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                       ),
                       onPressed: _openBudgetSheet,
                       icon: const Icon(Icons.tune_rounded, size: 18),
@@ -438,7 +441,7 @@ class _MenuScreenState extends State<MenuScreen> {
           // Grid
           Expanded(
             child: _loading
-                ? const LoadingView(message: 'Fetching menu from FastAPI...')
+                ? const LoadingView(message: 'Preparing today’s fresh menu...')
                 : _error != null
                     ? ErrorStateView(message: _error!, onRetry: _loadItems)
                     : _items.isEmpty
@@ -464,7 +467,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             color: AppTheme.saffron,
                             onRefresh: _loadItems,
                             child: GridView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+                              padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
                               itemCount: visibleItems.length,
                               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 2,

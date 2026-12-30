@@ -23,6 +23,15 @@ class OrderCustomerSnapshot(BaseModel):
     phone: Optional[str] = Field(default=None, max_length=30)
 
 
+class SelectedAddonRequest(BaseModel):
+    """Client sends ONLY group/option names — backend looks up extra_price from MongoDB."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    group_name: str = Field(..., min_length=1, max_length=80)
+    option_name: str = Field(..., min_length=1, max_length=80)
+
+
 class OrderItemRequest(BaseModel):
     """Minimal item request from client/AI.
 
@@ -35,6 +44,7 @@ class OrderItemRequest(BaseModel):
     menu_item_id: str
     quantity: int = Field(..., ge=1, le=100)
     notes: Optional[str] = Field(default=None, max_length=200)
+    selected_addons: list[SelectedAddonRequest] = Field(default_factory=list, max_length=20)
 
 
 class OrderCreateRequest(BaseModel):
@@ -68,6 +78,7 @@ class OrderItemSnapshot(BaseModel):
     quantity: int = Field(..., ge=1)
     line_total: float = Field(..., ge=0)
     notes: Optional[str] = None
+    selected_addons: list[dict] = Field(default_factory=list)
 
 
 class OrderStatusHistoryEntry(BaseModel):

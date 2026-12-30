@@ -102,6 +102,8 @@ COLLECTION_VALIDATORS: dict[str, dict[str, Any]] = {
                 "ar_enabled": {"bsonType": "bool"},
                 "model_3d_url": {"bsonType": ["string", "null"]},
                 "model_3d_id": {"bsonType": ["objectId", "null"]},
+                "has_spice_level": {"bsonType": "bool"},
+                "addon_groups": {"bsonType": "array"},
                 "tags": {"bsonType": "array", "items": {"bsonType": "string"}},
                 "prep_time_minutes": {"bsonType": ["int", "long"], "minimum": 0},
                 "created_at": {"bsonType": "date"},
@@ -400,6 +402,27 @@ COLLECTION_VALIDATORS: dict[str, dict[str, Any]] = {
             },
         }
     },
+    CollectionName.FEEDBACK.value: {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["feedback_type", "customer_id", "customer_name", "rating", "created_at"],
+            "properties": {
+                "feedback_type": {"enum": ["order", "ai_chat"]},
+                "customer_id": {"bsonType": "objectId"},
+                "customer_name": {"bsonType": "string", "minLength": 1},
+                "customer_email": {"bsonType": ["string", "null"]},
+                "order_id": {"bsonType": ["objectId", "null"]},
+                "order_number": {"bsonType": ["string", "null"]},
+                "session_id": {"bsonType": ["string", "null"]},
+                "message_snippet": {"bsonType": ["string", "null"]},
+                "rating": {"bsonType": "int", "minimum": 1, "maximum": 5},
+                "helpful": {"bsonType": ["bool", "null"]},
+                "food_ratings": {"bsonType": "array"},
+                "comment": {"bsonType": ["string", "null"]},
+                "created_at": {"bsonType": "date"},
+            },
+        }
+    },
 }
 
 
@@ -578,6 +601,18 @@ def create_indexes(db: Database) -> None:
     audit_logs.create_index([("created_at", DESCENDING)], name="idx_audit_created_at")
     audit_logs.create_index([("module", ASCENDING), ("created_at", DESCENDING)], name="idx_audit_module_created")
     audit_logs.create_index([("action", ASCENDING), ("created_at", DESCENDING)], name="idx_audit_action_created")
+
+    # feedback
+    feedback_col = db[CollectionName.FEEDBACK.value]
+    feedback_col.create_index([("created_at", DESCENDING)], name="idx_feedback_created_at")
+    feedback_col.create_index([("feedback_type", ASCENDING), ("created_at", DESCENDING)], name="idx_feedback_type_created")
+    feedback_col.create_index([("customer_id", ASCENDING)], name="idx_feedback_customer")
+    feedback_col.create_index(
+        [("order_id", ASCENDING)],
+        unique=True,
+        partialFilterExpression={"feedback_type": "order"},
+        name="uniq_feedback_per_order",
+    )
 
 
 def init_database(db: Database | None = None) -> None:

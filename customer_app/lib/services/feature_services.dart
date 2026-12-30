@@ -69,3 +69,61 @@ class CancellationService {
     return res.data ?? <String, dynamic>{};
   }
 }
+
+/// Customer order reviews, per-dish ratings, and AI chat feedback service.
+class FeedbackService {
+  FeedbackService(this._client);
+
+  final DioClient _client;
+
+  Future<Map<String, dynamic>> submitOrderFeedback({
+    required String orderNumber,
+    required int rating,
+    required List<Map<String, dynamic>> foodRatings,
+    String? comment,
+  }) async {
+    final res = await _client.dio.post<Map<String, dynamic>>(
+      '/orders/${Uri.encodeComponent(orderNumber)}/feedback',
+      data: <String, dynamic>{
+        'rating': rating,
+        'food_ratings': foodRatings,
+        if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+      },
+    );
+    return res.data ?? <String, dynamic>{};
+  }
+
+  Future<Map<String, int>> fetchMyOrderRatings() async {
+    final res = await _client.dio.get<List<dynamic>>('/feedback/my');
+    final list = res.data ?? const <dynamic>[];
+    final map = <String, int>{};
+    for (final entry in list) {
+      if (entry is Map<String, dynamic>) {
+        final orderNo = entry['order_number']?.toString();
+        final rating = (entry['rating'] as num?)?.toInt();
+        if (orderNo != null && rating != null) map[orderNo] = rating;
+      }
+    }
+    return map;
+  }
+
+  Future<void> submitAiFeedback({
+    required String sessionId,
+    required bool helpful,
+    String? messageSnippet,
+    String? comment,
+  }) async {
+    await _client.dio.post<Map<String, dynamic>>(
+      '/agent/feedback',
+      data: <String, dynamic>{
+        'session_id': sessionId,
+        'helpful': helpful,
+        if (messageSnippet != null && messageSnippet.trim().isNotEmpty)
+          'message_snippet': messageSnippet.trim().length > 240
+              ? messageSnippet.trim().substring(0, 240)
+              : messageSnippet.trim(),
+        if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+      },
+    );
+  }
+}

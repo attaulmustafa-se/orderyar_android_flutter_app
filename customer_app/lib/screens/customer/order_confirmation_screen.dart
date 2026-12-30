@@ -54,7 +54,7 @@ class OrderConfirmationScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Prices and stock were verified live from MongoDB.',
+              'Your meal is confirmed and heading straight to our kitchen!',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.muted, fontSize: 13.5),
             ),
