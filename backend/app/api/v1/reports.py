@@ -61,12 +61,17 @@ def export_sales_report_pdf(
         default="monthly",
         description="Report window: weekly (7d), monthly (30d), bimonthly (60d), or yearly (12m).",
     ),
+    include_ai: bool = Query(
+        default=True,
+        description="Include Gemini AI executive summary and recommendations grounded on verified DB metrics.",
+    ),
     admin_user: dict[str, Any] = Depends(require_admin),
     db: Database = Depends(get_db),
 ) -> Response:
     """Generate and download an official branded PDF sales report with vector charts (admin only)."""
     pdf_bytes, filename = pdf_report_service.generate_sales_report_pdf(
         period=period,
+        include_ai=include_ai,
         admin_user=admin_user,
         db=db,
     )

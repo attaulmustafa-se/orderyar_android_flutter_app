@@ -35,6 +35,7 @@ export default function ReportsPage() {
   const [best, setBest] = useState([]);
   const [sourceStats, setSourceStats] = useState({ aiCount: 0, aiRev: 0, cartCount: 0, cartRev: 0 });
   const [pdfPeriod, setPdfPeriod] = useState('monthly');
+  const [includeAi, setIncludeAi] = useState(true);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -92,7 +93,7 @@ export default function ReportsPage() {
   const handleExportPdf = async () => {
     setExportingPdf(true);
     try {
-      const filename = await downloadSalesReportPdf(pdfPeriod);
+      const filename = await downloadSalesReportPdf(pdfPeriod, includeAi);
       toast.success(`Downloaded ${filename}`);
     } catch (err) {
       toast.error(extractApiError(err));
@@ -132,7 +133,16 @@ export default function ReportsPage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F3ECE1] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={includeAi}
+              onChange={(e) => setIncludeAi(e.target.checked)}
+              className="h-3.5 w-3.5 accent-[#F4A261]"
+            />
+            AI Insights
+          </label>
           <select
             aria-label="PDF report period"
             value={pdfPeriod}

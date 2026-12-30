@@ -8,8 +8,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import io
+import json
 import secrets
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 from pymongo.database import Database
 from reportlab.graphics.charts.barcharts import VerticalBarChart
@@ -396,9 +398,88 @@ def _build_insights(data: dict[str, Any]) -> list[str]:
     return insights
 
 
+def _generate_ai_narrative(data: dict[str, Any]) -> dict[str, Any] | None:
+    """Request concise executive commentary from Gemini using ONLY verified DB metrics.
+
+    Returns `None` gracefully when `GEMINI_API_KEY` is unset, quota fails, or JSON is invalid.
+    """
+    if not settings.gemini_api_key or not settings.gemini_api_key.strip():
+        return None
+    try:
+        from google.genai import types
+
+        from app.agent.gemini_client import get_gemini_client
+
+        peak = max(data["series"], key=lambda s: s["revenue"]) if data["series"] else None
+        facts = {
+            "restaurant_name": data["restaurant_name"],
+            "period_label": data["period_label"],
+            "currency": settings.default_currency,
+            "total_revenue_pkr": data["total_revenue"],
+            "active_and_completed_orders": data["total_orders"],
+            "cancelled_orders": data["cancelled_count"],
+            "average_order_value_pkr": data["avg_order_value"],
+            "fulfillment_rate_percent": data["fulfillment_rate"],
+            "cancellation_rate_percent": data["cancellation_rate"],
+            "peak_period": (
+                {"label": peak["label"], "orders": peak["orders"], "revenue_pkr": peak["revenue"]}
+                if peak
+                else None
+            ),
+            "top_5_dishes": [
+                {"name": d["name"], "qty_sold": d["qty"], "revenue_pkr": round(d["revenue"], 2)}
+                for d in data["top_dishes"][:5]
+            ],
+            "channels": [
+                {"channel": v["label"], "orders": v["count"], "revenue_pkr": round(v["revenue"], 2)}
+                for v in data["source_stats"].values()
+            ],
+            "status_counts": data["status_counts"],
+        }
+        prompt = (
+            "You are a senior restaurant business analyst writing an executive summary for an official sales PDF.\n"
+            "STRICT RULES:\n"
+            "1. Use ONLY the exact numbers, dish names, and percentages present in the JSON facts below.\n"
+            "2. NEVER invent prices, percentages, dates, dishes, or comparisons not supported by the JSON.\n"
+            "3. Keep every sentence concise, sharp, and executive-ready.\n"
+            "4. Return STRICT JSON with exactly these keys:\n"
+            '   - "executive_summary": string (1-2 sentences)\n'
+            '   - "recommendations": array of 2 or 3 short actionable strings\n'
+            '   - "watch_item": string (1 concise sentence highlighting a risk or opportunity)\n\n'
+            f"VERIFIED_MONGODB_FACTS:\n{json.dumps(facts, ensure_ascii=True)}"
+        )
+        client = get_gemini_client()
+        response = client.models.generate_content(
+            model=settings.gemini_model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.2,
+                max_output_tokens=420,
+            ),
+        )
+        raw_text = (response.text or "").strip()
+        if not raw_text:
+            return None
+        parsed = json.loads(raw_text)
+        summary = str(parsed.get("executive_summary") or "").strip()
+        recs = [str(r).strip() for r in (parsed.get("recommendations") or []) if str(r).strip()][:3]
+        watch = str(parsed.get("watch_item") or "").strip()
+        if not summary:
+            return None
+        return {
+            "executive_summary": summary,
+            "recommendations": recs,
+            "watch_item": watch,
+        }
+    except Exception:
+        return None
+
+
 def generate_sales_report_pdf(
     *,
     period: str = "monthly",
+    include_ai: bool = True,
     admin_user: dict[str, Any] | None = None,
     db: Database | None = None,
 ) -> tuple[bytes, str]:
@@ -532,14 +613,38 @@ def generate_sales_report_pdf(
     story.append(charts_row)
     story.append(Spacer(1, 9))
 
-    # 5. Executive Highlights Box
-    insights_html = "<br/>".join(f"•  {line}" for line in _build_insights(data))
+    # 5. Executive Highlights Box (Gemini AI Narrative with Deterministic Fallback)
+    ai_narrative = _generate_ai_narrative(data) if include_ai else None
+    if ai_narrative is not None:
+        rec_html = "".join(
+            f"<br/>•  {xml_escape(rec)}" for rec in ai_narrative["recommendations"]
+        )
+        watch_html = (
+            f"<br/><b>Watch Item:</b> {xml_escape(ai_narrative['watch_item'])}"
+            if ai_narrative.get("watch_item")
+            else ""
+        )
+        box_title = "GEMINI AI EXECUTIVE ANALYSIS"
+        box_content = (
+            f"<font size='8' color='#1F1A17'>{xml_escape(ai_narrative['executive_summary'])}"
+            f"{rec_html}{watch_html}</font>"
+            "<br/><font size='6.8' color='#6E6259'><i>AI commentary grounded strictly on verified MongoDB metrics above.</i></font>"
+        )
+        box_bg = colors.HexColor("#F4F0FA")
+        box_accent = colors.HexColor("#5B3E96")
+    else:
+        insights_html = "<br/>".join(f"•  {line}" for line in _build_insights(data))
+        box_title = "EXECUTIVE HIGHLIGHTS"
+        box_content = f"<font size='8.2' color='#1F1A17'>{insights_html}</font>"
+        box_bg = colors.HexColor("#FCECE7")
+        box_accent = TERRACOTTA
+
     insights_tbl = Table(
         [
             [
                 Paragraph(
-                    f"<b>EXECUTIVE HIGHLIGHTS</b><br/><font size='8.5' color='#1F1A17'>{insights_html}</font>",
-                    ParagraphStyle("Ins", fontName="Helvetica", fontSize=8.5, textColor=TERRACOTTA, leading=13.5),
+                    f"<b>{box_title}</b><br/>{box_content}",
+                    ParagraphStyle("Ins", fontName="Helvetica", fontSize=8.2, textColor=box_accent, leading=12.5),
                 )
             ]
         ],
@@ -548,12 +653,12 @@ def generate_sales_report_pdf(
     insights_tbl.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FCECE7")),
-                ("LINEBEFORE", (0, 0), (0, -1), 3, TERRACOTTA),
-                ("LEFTPADDING", (0, 0), (-1, -1), 12),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
-                ("TOPPADDING", (0, 0), (-1, -1), 9),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+                ("BACKGROUND", (0, 0), (-1, -1), box_bg),
+                ("LINEBEFORE", (0, 0), (0, -1), 3, box_accent),
+                ("LEFTPADDING", (0, 0), (-1, -1), 11),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 11),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
             ]
         )
     )
@@ -712,11 +817,17 @@ def generate_sales_report_pdf(
     audit_service.log_event(
         module="reports",
         action="reports.exported_pdf",
-        summary=f"Generated official {norm} PDF sales report ({ref_id})",
+        summary=f"Generated official {norm} PDF sales report ({ref_id}){' with AI insights' if ai_narrative else ''}",
         actor=admin_user,
         entity_type="report",
         entity_id=ref_id,
-        details={"period": norm, "total_orders": data["total_orders"], "total_revenue": data["total_revenue"]},
+        details={
+            "period": norm,
+            "include_ai": include_ai,
+            "ai_generated": ai_narrative is not None,
+            "total_orders": data["total_orders"],
+            "total_revenue": data["total_revenue"],
+        },
         db=target_db,
     )
 

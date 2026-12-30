@@ -214,12 +214,31 @@ export async function changeAdminPassword(payload) {
 }
 
 // Official Branded PDF Sales Reports
-export async function downloadSalesReportPdf(period = 'monthly') {
-  const response = await apiClient.get('/reports/export/pdf', {
-    params: { period },
-    responseType: 'blob',
-    timeout: 60000,
-  });
+export async function downloadSalesReportPdf(period = 'monthly', includeAi = true) {
+  let response;
+  try {
+    response = await apiClient.get('/reports/export/pdf', {
+      params: { period, include_ai: includeAi },
+      responseType: 'blob',
+      timeout: 60000,
+    });
+  } catch (err) {
+    // Unwrap JSON error payloads when responseType is 'blob'
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.detail) {
+          throw new Error(parsed.detail);
+        }
+      } catch (parseErr) {
+        if (parseErr instanceof Error && parseErr.message && parseErr.name === 'Error') {
+          throw parseErr;
+        }
+      }
+    }
+    throw err;
+  }
   const disposition = response.headers?.['content-disposition'] || '';
   const match = disposition.match(/filename="?([^"]+)"?/i);
   const filename = match ? match[1] : `orderyar-sales-report-${period}.pdf`;
