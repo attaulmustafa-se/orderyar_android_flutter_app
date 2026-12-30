@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Box, ImagePlus, Save, Trash2, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Box, CheckCircle2, ImagePlus, RefreshCw, Save, Trash2, UploadCloud } from 'lucide-react';
 import {
   createMenuItem,
   fetchAllCategories,
@@ -48,6 +48,7 @@ export default function MenuItemFormPage() {
   const [uploadingModel, setUploadingModel] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState('');
+  const [modelError, setModelError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -107,10 +108,59 @@ export default function MenuItemFormPage() {
     }
   };
 
+  const validateModelFile = async (file) => {
+    const MAX_BYTES = 15 * 1024 * 1024;
+    const name = (file.name || '').toLowerCase();
+    const isGlb = name.endsWith('.glb');
+    const isGltf = name.endsWith('.gltf');
+
+    if (!isGlb && !isGltf) {
+      return 'Invalid file format. Please select a .glb or .gltf 3D model.';
+    }
+    if (file.size === 0) {
+      return 'The selected 3D model file is empty.';
+    }
+    if (file.size > MAX_BYTES) {
+      return '3D model exceeds the maximum allowed size of 15 MB.';
+    }
+    if (isGlb) {
+      if (file.size < 12) {
+        return 'Corrupted .glb file (file is too short to contain a valid glTF header).';
+      }
+      const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+      const isValidMagic =
+        header[0] === 0x67 && // 'g'
+        header[1] === 0x6c && // 'l'
+        header[2] === 0x54 && // 'T'
+        header[3] === 0x46;   // 'F'
+      if (!isValidMagic) {
+        return 'Corrupted or invalid .glb file (missing glTF binary signature).';
+      }
+    } else {
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || typeof parsed !== 'object' || !parsed.asset) {
+          return 'Corrupted .gltf file (missing required "asset" header).';
+        }
+      } catch {
+        return 'Corrupted or invalid .gltf file (malformed JSON).';
+      }
+    }
+    return null;
+  };
+
   const handleModelFile = async (file) => {
     if (!file) return;
-    setUploadingModel(true);
+    setModelError('');
     setError('');
+    const validationErr = await validateModelFile(file);
+    if (validationErr) {
+      setModelError(validationErr);
+      toast.error(validationErr);
+      return;
+    }
+
+    setUploadingModel(true);
     try {
       const res = await uploadMenuModel(file);
       setForm((p) => ({
@@ -119,9 +169,12 @@ export default function MenuItemFormPage() {
         model_3d_id: res.id,
         ar_enabled: true,
       }));
-      toast.success('3D AR model uploaded (.glb/.gltf).');
+      toast.success('3D model uploaded and verified (.glb/.gltf). Click Save Changes to apply.');
     } catch (err) {
-      setError(extractApiError(err));
+      const msg = extractApiError(err);
+      setModelError(msg);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setUploadingModel(false);
     }
@@ -349,28 +402,56 @@ export default function MenuItemFormPage() {
                   type="file"
                   accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
                   className="hidden"
-                  onChange={(e) => handleModelFile(e.target.files?.[0])}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    handleModelFile(f);
+                  }}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  loading={uploadingModel}
-                  onClick={() => modelInputRef.current?.click()}
-                >
-                  <UploadCloud className="h-4 w-4" /> Upload 3D Model (.glb/.gltf)
-                </Button>
-                {form.model_3d_url && (
+                {form.model_3d_url.trim() ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
+                      <CheckCircle2 className="h-4 w-4" /> Uploaded
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      loading={uploadingModel}
+                      onClick={() => modelInputRef.current?.click()}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" /> Change Model
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={uploadingModel}
+                      onClick={() => {
+                        setModelError('');
+                        setForm((p) => ({ ...p, model_3d_url: '', model_3d_id: null, ar_enabled: false }));
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-red-600" /> Remove Model
+                    </Button>
+                  </>
+                ) : (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={() => setForm((p) => ({ ...p, model_3d_url: '', model_3d_id: null, ar_enabled: false }))}
+                    loading={uploadingModel}
+                    onClick={() => modelInputRef.current?.click()}
                   >
-                    <Trash2 className="h-3.5 w-3.5 text-red-600" /> Remove Model
+                    <UploadCloud className="h-4 w-4" /> Upload 3D Model (.glb/.gltf)
                   </Button>
                 )}
               </div>
+              {modelError && (
+                <p className="text-xs font-medium text-red-600" role="alert">
+                  {modelError}
+                </p>
+              )}
               <input
                 type="url"
                 value={form.model_3d_url}
@@ -452,7 +533,7 @@ export default function MenuItemFormPage() {
             <Link to="/menu">
               <Button variant="ghost">Cancel</Button>
             </Link>
-            <Button type="submit" loading={saving}>
+            <Button type="submit" loading={saving} disabled={uploadingImg || uploadingModel}>
               <Save className="h-4 w-4" />
               {isEdit ? 'Save Changes' : 'Create Menu Item'}
             </Button>

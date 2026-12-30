@@ -192,6 +192,7 @@ export async function uploadMenuModel(file) {
   formData.append('file', file);
   const { data } = await apiClient.post('/admin/uploads/menu-model', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 60000,
   });
   return data;
 }

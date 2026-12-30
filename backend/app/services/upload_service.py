@@ -98,18 +98,22 @@ class CloudinaryStorageBackend(ImageStorageBackend):
         return cloudinary.uploader
 
     def _public_id(self, filename: str) -> str:
-        stem = Path(filename).stem
-        return f"{self.folder}/{stem}" if self.folder else stem
+        # Cloudinary keeps extensions inside public_id for `raw` assets (.glb/.gltf).
+        part = filename if self.resource_type == "raw" else Path(filename).stem
+        return f"{self.folder}/{part}" if self.folder else part
 
     def save(self, filename: str, data: bytes) -> str:
         uploader = self._configure()
-        result = uploader.upload(
-            io.BytesIO(data),
-            public_id=self._public_id(filename),
-            resource_type=self.resource_type,
-            overwrite=True,
-            unique_filename=False,
-        )
+        try:
+            result = uploader.upload(
+                io.BytesIO(data),
+                public_id=self._public_id(filename),
+                resource_type=self.resource_type,
+                overwrite=True,
+                unique_filename=False,
+            )
+        except Exception as exc:
+            raise ValidationError(f"Cloudinary upload failed: {type(exc).__name__}") from exc
         url = result.get("secure_url") or result.get("url")
         if not url:
             raise ValidationError("Cloudinary upload did not return a secure URL.")
