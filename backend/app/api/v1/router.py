@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    activity,
     agent,
     auth,
     cancellations,
@@ -38,3 +39,4 @@ api_router.include_router(uploads.router, tags=["Uploads"])
 api_router.include_router(reports.router, prefix="/reports", tags=["Sales Reports"])
 api_router.include_router(agent.router, prefix="/agent", tags=["AI Ordering Agent"])
 api_router.include_router(settings.router, prefix="/settings", tags=["Restaurant & Subscription"])
+api_router.include_router(activity.router, tags=["Activity Log"])

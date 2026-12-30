@@ -13,6 +13,7 @@ from pymongo.database import Database
 from app.core.config import settings
 from app.models.qr import QRCodeResponse, QRGenerateRequest, QRResolveResponse
 from app.repositories import qr_repo, subscription_repo
+from app.services import audit_service
 from app.utils.constants import DEFAULT_RESTAURANT_KEY, DEFAULT_RESTAURANT_NAME
 from app.utils.exceptions import NotFoundError, ValidationError
 from app.utils.helpers import utc_now
@@ -61,7 +62,11 @@ def _to_response(doc: dict[str, Any]) -> QRCodeResponse:
     )
 
 
-def generate_qr_code(payload: QRGenerateRequest, db: Database | None = None) -> QRCodeResponse:
+def generate_qr_code(
+    payload: QRGenerateRequest,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> QRCodeResponse:
     if payload.qr_type == "table" and not (payload.table_number and payload.table_number.strip()):
         raise ValidationError("Table number is required for table QR codes.")
 
@@ -87,6 +92,16 @@ def generate_qr_code(payload: QRGenerateRequest, db: Database | None = None) -> 
         expires_at=_as_utc(payload.expires_at),
         db=db,
     )
+    audit_service.log_event(
+        module="qr",
+        action="qr.generated",
+        summary=f"Generated {payload.qr_type} QR code '{label}'",
+        actor=actor,
+        entity_type="qr_code",
+        entity_id=str(doc["_id"]),
+        details={"qr_type": payload.qr_type, "table_number": table_num},
+        db=db,
+    )
     return _to_response(doc)
 
 
@@ -94,8 +109,22 @@ def list_qr_codes(db: Database | None = None) -> list[QRCodeResponse]:
     return [_to_response(d) for d in qr_repo.list_qr_codes(db=db)]
 
 
-def deactivate_qr_code(qr_id: str, db: Database | None = None) -> QRCodeResponse:
-    return _to_response(qr_repo.deactivate_qr(qr_id, db=db))
+def deactivate_qr_code(
+    qr_id: str,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> QRCodeResponse:
+    doc = qr_repo.deactivate_qr(qr_id, db=db)
+    audit_service.log_event(
+        module="qr",
+        action="qr.deactivated",
+        summary=f"Deactivated QR code '{doc.get('label', qr_id)}'",
+        actor=actor,
+        entity_type="qr_code",
+        entity_id=str(doc["_id"]),
+        db=db,
+    )
+    return _to_response(doc)
 
 
 def resolve_qr_payload(raw_payload: str, *, increment_scan: bool = True, db: Database | None = None) -> QRResolveResponse:

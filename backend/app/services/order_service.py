@@ -20,7 +20,7 @@ from app.models.order import (
     OrderStatusUpdateRequest,
 )
 from app.repositories import inventory_repo, menu_repo, order_repo, voucher_repo
-from app.services import billing_service, qr_service, voucher_service
+from app.services import audit_service, billing_service, qr_service, voucher_service
 from app.utils.constants import (
     CancellationRequestStatus,
     OrderSource,
@@ -237,6 +237,26 @@ def create_order(
                 pass
         raise
 
+    table_part = f" (Table {resolved_table_number})" if resolved_table_number else ""
+    audit_service.log_event(
+        module="orders",
+        action="order.created",
+        summary=(
+            f"Order {order_number} placed by {current_user['name']}{table_part} — "
+            f"Rs. {float(doc['total']):,.0f} ({resolved_order_type.value})"
+        ),
+        actor=current_user,
+        entity_type="order",
+        entity_id=order_number,
+        details={
+            "total": float(doc["total"]),
+            "source": resolved_source.value,
+            "order_type": resolved_order_type.value,
+            "table_number": resolved_table_number,
+            "voucher_code": bill.get("voucher_code"),
+        },
+        db=db,
+    )
     return to_order_response(doc)
 
 
@@ -286,6 +306,7 @@ def update_order_status(
     order_id: str,
     payload: OrderStatusUpdateRequest,
     db: Database | None = None,
+    actor: dict[str, Any] | None = None,
 ) -> OrderResponse:
     """Advance an order strictly along Pending -> Preparing -> Ready -> Completed.
 
@@ -318,6 +339,16 @@ def update_order_status(
         order_id,
         new_status=target_status,
         note=payload.note,
+        db=db,
+    )
+    audit_service.log_event(
+        module="orders",
+        action="order.status_changed",
+        summary=f"Order {existing['order_number']} status changed: {current_status.value} -> {target_status.value}",
+        actor=actor,
+        entity_type="order",
+        entity_id=existing["order_number"],
+        details={"from_status": current_status.value, "to_status": target_status.value},
         db=db,
     )
     return to_order_response(updated)

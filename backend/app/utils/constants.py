@@ -17,6 +17,7 @@ class CollectionName(str, Enum):
     VOUCHER_REDEMPTIONS = "voucher_redemptions"
     QR_CODES = "qr_codes"
     UPLOADED_IMAGES = "uploaded_images"
+    AUDIT_LOGS = "audit_logs"
 
 
 class UserRole(str, Enum):

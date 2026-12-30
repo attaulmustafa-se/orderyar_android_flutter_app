@@ -5,6 +5,7 @@ import {
   Boxes,
   ClipboardList,
   CreditCard,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -25,6 +26,7 @@ const NAV_GROUPS = [
       { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/orders', label: 'Orders', icon: ClipboardList },
       { to: '/cancellations', label: 'Cancellation Requests', icon: ShieldAlert },
+      { to: '/activity', label: 'Activity Log', icon: History },
     ],
   },
   {

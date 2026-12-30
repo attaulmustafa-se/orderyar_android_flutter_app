@@ -40,7 +40,7 @@ def delete_menu_image(
     db: Database = Depends(get_db),
 ) -> dict[str, str]:
     """Delete an uploaded menu image record and its local file (admin only)."""
-    return upload_service.delete_menu_image(image_id, db=db)
+    return upload_service.delete_menu_image(image_id, db=db, actor=_admin)
 
 
 @router.post(
@@ -71,4 +71,4 @@ def delete_menu_model(
     db: Database = Depends(get_db),
 ) -> dict[str, str]:
     """Delete an uploaded 3D dish model record and its local file (admin only)."""
-    return upload_service.delete_menu_model(model_id, db=db)
+    return upload_service.delete_menu_model(model_id, db=db, actor=_admin)

@@ -200,3 +200,9 @@ export async function deleteUploadedMenuModel(modelId) {
   const { data } = await apiClient.delete(`/admin/uploads/menu-model/${modelId}`);
   return data;
 }
+
+// Activity / Audit Logs
+export async function fetchActivityLogs(params = {}) {
+  const { data } = await apiClient.get('/admin/activity', { params });
+  return data;
+}

@@ -35,7 +35,7 @@ def update_stock(
     db: Database = Depends(get_db),
 ) -> InventoryResponse:
     """Update live stock quantity for a menu item (admin only, never negative)."""
-    return inventory_service.update_stock(menu_item_id, payload, db=db)
+    return inventory_service.update_stock(menu_item_id, payload, db=db, actor=_admin)
 
 
 @router.get(

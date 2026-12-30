@@ -19,6 +19,7 @@ from pymongo.database import Database
 from app.core.config import settings
 from app.models.upload import UploadedImageResponse
 from app.repositories import upload_repo
+from app.services import audit_service
 from app.utils.exceptions import NotFoundError, ValidationError
 
 ALLOWED_MIME_TO_EXT: dict[str, str] = {
@@ -217,6 +218,16 @@ async def upload_menu_image(
         db=db,
     )
     effective_base = settings.public_base_url or request_base_url
+    audit_service.log_event(
+        module="uploads",
+        action="upload.image_added",
+        summary=f"Uploaded menu image '{original_name[:80]}' ({backend.name})",
+        actor=admin_user,
+        entity_type="upload",
+        entity_id=str(doc["_id"]),
+        details={"storage": backend.name, "size_bytes": len(data)},
+        db=db,
+    )
     return _to_response(doc, base_url=effective_base)
 
 
@@ -225,12 +236,22 @@ def delete_menu_image(
     *,
     db: Database | None = None,
     storage: ImageStorageBackend | None = None,
+    actor: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     deleted = upload_repo.delete_by_id(image_id, db=db)
     if deleted is None:
         raise NotFoundError(f"Uploaded image '{image_id}' not found.")
     backend = storage or get_storage_backend()
     backend.delete(deleted["filename"])
+    audit_service.log_event(
+        module="uploads",
+        action="upload.image_deleted",
+        summary=f"Deleted menu image '{deleted.get('original_filename', deleted['filename'])}'",
+        actor=actor,
+        entity_type="upload",
+        entity_id=str(deleted["_id"]),
+        db=db,
+    )
     return {"message": f"Image '{deleted['filename']}' deleted.", "id": str(deleted["_id"])}
 
 
@@ -305,10 +326,25 @@ async def upload_menu_model(
         db=db,
     )
     effective_base = settings.public_base_url or request_base_url
+    audit_service.log_event(
+        module="uploads",
+        action="upload.model_added",
+        summary=f"Uploaded 3D/AR model '{original_name[:80]}' ({backend_name})",
+        actor=admin_user,
+        entity_type="upload_model",
+        entity_id=str(doc["_id"]),
+        details={"storage": backend_name, "size_bytes": len(data)},
+        db=db,
+    )
     return _to_response(doc, base_url=effective_base)
 
 
-def delete_menu_model(model_id: str, *, db: Database | None = None) -> dict[str, str]:
+def delete_menu_model(
+    model_id: str,
+    *,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> dict[str, str]:
     deleted = upload_repo.delete_by_id(model_id, db=db)
     if deleted is None:
         raise NotFoundError(f"Uploaded 3D model '{model_id}' not found.")
@@ -319,5 +355,14 @@ def delete_menu_model(model_id: str, *, db: Database | None = None) -> dict[str,
         target = (models_dir / Path(deleted["filename"]).name).resolve()
         if target.parent == models_dir and target.exists() and target.is_file():
             target.unlink()
+    audit_service.log_event(
+        module="uploads",
+        action="upload.model_deleted",
+        summary=f"Deleted 3D/AR model '{deleted.get('original_filename', deleted['filename'])}'",
+        actor=actor,
+        entity_type="upload_model",
+        entity_id=str(deleted["_id"]),
+        db=db,
+    )
     return {"message": f"3D model '{deleted['filename']}' deleted.", "id": str(deleted["_id"])}
 

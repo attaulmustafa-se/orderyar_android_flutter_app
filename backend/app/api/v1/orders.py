@@ -66,4 +66,4 @@ def update_order_status(
     db: Database = Depends(get_db),
 ) -> OrderResponse:
     """Update order status along Pending -> Preparing -> Ready -> Completed (admin only)."""
-    return order_service.update_order_status(order_id, payload, db=db)
+    return order_service.update_order_status(order_id, payload, db=db, actor=_admin)

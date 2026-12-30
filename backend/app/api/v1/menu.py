@@ -48,7 +48,7 @@ def create_menu_item(
     db: Database = Depends(get_db),
 ) -> MenuItemResponse:
     """Create a menu item and initialize its inventory record (admin only)."""
-    return menu_service.create_menu_item(payload, db=db)
+    return menu_service.create_menu_item(payload, db=db, actor=_admin)
 
 
 @router.patch("/{item_id}", response_model=MenuItemResponse, status_code=status.HTTP_200_OK)
@@ -59,7 +59,7 @@ def update_menu_item(
     db: Database = Depends(get_db),
 ) -> MenuItemResponse:
     """Update a menu item's details or price (admin only)."""
-    return menu_service.update_menu_item(item_id, payload, db=db)
+    return menu_service.update_menu_item(item_id, payload, db=db, actor=_admin)
 
 
 @router.patch("/{item_id}/availability", response_model=MenuItemResponse, status_code=status.HTTP_200_OK)
@@ -70,7 +70,7 @@ def toggle_availability(
     db: Database = Depends(get_db),
 ) -> MenuItemResponse:
     """Toggle or explicitly set a menu item's availability (admin only)."""
-    return menu_service.toggle_menu_availability(item_id, payload=payload, db=db)
+    return menu_service.toggle_menu_availability(item_id, payload=payload, db=db, actor=_admin)
 
 
 @router.delete("/{item_id}", status_code=status.HTTP_200_OK)
@@ -80,4 +80,4 @@ def delete_menu_item(
     db: Database = Depends(get_db),
 ) -> dict[str, str]:
     """Delete a menu item and its linked inventory record (admin only)."""
-    return menu_service.delete_menu_item(item_id, db=db)
+    return menu_service.delete_menu_item(item_id, db=db, actor=_admin)

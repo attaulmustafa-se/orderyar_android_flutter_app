@@ -13,6 +13,7 @@ from app.core.security import (
 from app.models.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.models.user import UserResponse
 from app.repositories import user_repo
+from app.services import audit_service
 from app.utils.constants import LanguageCode, UserRole
 
 
@@ -49,6 +50,15 @@ def register_customer(payload: RegisterRequest, db: Database | None = None) -> T
         db=db,
     )
     token = create_access_token(subject=str(user_doc["_id"]), role=user_doc["role"])
+    audit_service.log_event(
+        module="auth",
+        action="auth.registered",
+        summary=f"New customer registered: {user_doc['name']} ({user_doc['email']})",
+        actor=user_doc,
+        entity_type="user",
+        entity_id=str(user_doc["_id"]),
+        db=db,
+    )
     return TokenResponse(access_token=token, user=to_user_response(user_doc))
 
 
@@ -61,4 +71,14 @@ def login_user(payload: LoginRequest, db: Database | None = None) -> TokenRespon
         raise AuthenticationError("User account is inactive.")
 
     token = create_access_token(subject=str(user_doc["_id"]), role=user_doc["role"])
+    if user_doc.get("role") == UserRole.ADMIN.value:
+        audit_service.log_event(
+            module="auth",
+            action="auth.admin_login",
+            summary=f"Admin signed in: {user_doc['email']}",
+            actor=user_doc,
+            entity_type="user",
+            entity_id=str(user_doc["_id"]),
+            db=db,
+        )
     return TokenResponse(access_token=token, user=to_user_response(user_doc))

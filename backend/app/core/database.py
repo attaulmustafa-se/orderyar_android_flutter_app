@@ -381,6 +381,25 @@ COLLECTION_VALIDATORS: dict[str, dict[str, Any]] = {
             },
         }
     },
+    CollectionName.AUDIT_LOGS.value: {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["module", "action", "summary", "actor_name", "actor_role", "created_at"],
+            "properties": {
+                "module": {"bsonType": "string", "minLength": 1},
+                "action": {"bsonType": "string", "minLength": 1},
+                "summary": {"bsonType": "string", "minLength": 1},
+                "entity_type": {"bsonType": ["string", "null"]},
+                "entity_id": {"bsonType": ["string", "null"]},
+                "actor_id": {"bsonType": ["objectId", "null"]},
+                "actor_name": {"bsonType": "string", "minLength": 1},
+                "actor_email": {"bsonType": ["string", "null"]},
+                "actor_role": {"bsonType": "string", "minLength": 1},
+                "details": {"bsonType": "object"},
+                "created_at": {"bsonType": "date"},
+            },
+        }
+    },
 }
 
 
@@ -553,6 +572,12 @@ def create_indexes(db: Database) -> None:
     # uploaded_images
     uploads = db[CollectionName.UPLOADED_IMAGES.value]
     uploads.create_index([("filename", ASCENDING)], unique=True, name="uniq_uploaded_filename")
+
+    # audit_logs
+    audit_logs = db[CollectionName.AUDIT_LOGS.value]
+    audit_logs.create_index([("created_at", DESCENDING)], name="idx_audit_created_at")
+    audit_logs.create_index([("module", ASCENDING), ("created_at", DESCENDING)], name="idx_audit_module_created")
+    audit_logs.create_index([("action", ASCENDING), ("created_at", DESCENDING)], name="idx_audit_action_created")
 
 
 def init_database(db: Database | None = None) -> None:

@@ -41,7 +41,7 @@ def create_voucher(
     db: Database = Depends(get_db),
 ) -> VoucherResponse:
     """Create a new voucher (admin only)."""
-    return voucher_service.create_voucher(payload, db=db)
+    return voucher_service.create_voucher(payload, db=db, actor=_admin)
 
 
 @router.get("/admin/vouchers", response_model=list[VoucherResponse], status_code=status.HTTP_200_OK)
@@ -61,7 +61,7 @@ def update_voucher(
     db: Database = Depends(get_db),
 ) -> VoucherResponse:
     """Edit or toggle a voucher (admin only)."""
-    return voucher_service.update_voucher(voucher_id, payload, db=db)
+    return voucher_service.update_voucher(voucher_id, payload, db=db, actor=_admin)
 
 
 @router.delete("/admin/vouchers/{voucher_id}", status_code=status.HTTP_200_OK)
@@ -71,4 +71,4 @@ def delete_voucher(
     db: Database = Depends(get_db),
 ) -> dict[str, str]:
     """Delete an unused voucher (admin only)."""
-    return voucher_service.delete_voucher(voucher_id, db=db)
+    return voucher_service.delete_voucher(voucher_id, db=db, actor=_admin)

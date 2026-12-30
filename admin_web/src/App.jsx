@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AdminGuard from './components/AdminGuard.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
+import ActivityLogPage from './pages/ActivityLogPage.jsx';
 import CancellationsPage from './pages/CancellationsPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import InventoryPage from './pages/InventoryPage.jsx';
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/orders/:orderRef" element={<OrderDetailPage />} />
         <Route path="/cancellations" element={<CancellationsPage />} />
+        <Route path="/activity" element={<ActivityLogPage />} />
         <Route path="/vouchers" element={<VouchersPage />} />
         <Route path="/qr" element={<QRManagementPage />} />
         <Route path="/reports" element={<ReportsPage />} />

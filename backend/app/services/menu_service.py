@@ -11,6 +11,7 @@ from app.models.menu import (
     MenuItemUpdate,
 )
 from app.repositories import category_repo, inventory_repo, menu_repo
+from app.services import audit_service
 from app.utils.exceptions import NotFoundError
 
 
@@ -65,7 +66,11 @@ def get_menu_item(item_id: str, db: Database | None = None) -> MenuItemResponse:
     return to_menu_item_response(doc)
 
 
-def create_menu_item(payload: MenuItemCreate, db: Database | None = None) -> MenuItemResponse:
+def create_menu_item(
+    payload: MenuItemCreate,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> MenuItemResponse:
     category = category_repo.get_category_by_id(payload.category_id, db=db)
     if category is None:
         raise NotFoundError(f"Category '{payload.category_id}' not found.")
@@ -95,6 +100,16 @@ def create_menu_item(payload: MenuItemCreate, db: Database | None = None) -> Men
     )
     enriched = menu_repo.get_menu_item_with_inventory_by_id(menu_doc["_id"], db=db)
     assert enriched is not None
+    audit_service.log_event(
+        module="menu",
+        action="menu.created",
+        summary=f"Added menu item '{enriched['name']}' at Rs. {float(enriched['price']):,.0f}",
+        actor=actor,
+        entity_type="menu_item",
+        entity_id=str(enriched["_id"]),
+        details={"price": float(enriched["price"]), "category": enriched.get("category_name")},
+        db=db,
+    )
     return to_menu_item_response(enriched)
 
 
@@ -102,7 +117,12 @@ def update_menu_item(
     item_id: str,
     payload: MenuItemUpdate,
     db: Database | None = None,
+    actor: dict[str, Any] | None = None,
 ) -> MenuItemResponse:
+    existing = menu_repo.get_menu_item_by_id(item_id, db=db)
+    if existing is None:
+        raise NotFoundError(f"Menu item '{item_id}' not found.")
+
     updates = payload.model_dump(exclude_none=True)
     if "category_id" in updates:
         category = category_repo.get_category_by_id(updates["category_id"], db=db)
@@ -110,13 +130,27 @@ def update_menu_item(
             raise NotFoundError(f"Category '{updates['category_id']}' not found.")
     if updates:
         menu_repo.update_menu_item(item_id, updates, db=db)
-    else:
-        # Still confirm the item exists
-        if menu_repo.get_menu_item_by_id(item_id, db=db) is None:
-            raise NotFoundError(f"Menu item '{item_id}' not found.")
 
     enriched = menu_repo.get_menu_item_with_inventory_by_id(item_id, db=db)
     assert enriched is not None
+    changes: list[str] = []
+    if "price" in updates and float(updates["price"]) != float(existing.get("price", 0)):
+        changes.append(f"price Rs. {float(existing['price']):,.0f} -> Rs. {float(updates['price']):,.0f}")
+    if "model_3d_url" in updates and updates["model_3d_url"] != existing.get("model_3d_url"):
+        changes.append("3D/AR model updated" if updates["model_3d_url"] else "3D/AR model removed")
+    if "name" in updates and updates["name"] != existing.get("name"):
+        changes.append(f"renamed to '{updates['name']}'")
+    detail_note = f" ({', '.join(changes)})" if changes else ""
+    audit_service.log_event(
+        module="menu",
+        action="menu.updated",
+        summary=f"Updated menu item '{enriched['name']}'{detail_note}",
+        actor=actor,
+        entity_type="menu_item",
+        entity_id=str(enriched["_id"]),
+        details={"changed_fields": sorted(updates.keys())},
+        db=db,
+    )
     return to_menu_item_response(enriched)
 
 
@@ -124,6 +158,7 @@ def toggle_menu_availability(
     item_id: str,
     payload: AvailabilityToggleRequest | None = None,
     db: Database | None = None,
+    actor: dict[str, Any] | None = None,
 ) -> MenuItemResponse:
     existing = menu_repo.get_menu_item_by_id(item_id, db=db)
     if existing is None:
@@ -137,10 +172,34 @@ def toggle_menu_availability(
     menu_repo.update_menu_item(item_id, {"is_available": new_status}, db=db)
     enriched = menu_repo.get_menu_item_with_inventory_by_id(item_id, db=db)
     assert enriched is not None
+    state_label = "available" if new_status else "unavailable"
+    audit_service.log_event(
+        module="menu",
+        action="menu.availability_changed",
+        summary=f"Marked '{enriched['name']}' as {state_label}",
+        actor=actor,
+        entity_type="menu_item",
+        entity_id=str(enriched["_id"]),
+        details={"is_available": new_status},
+        db=db,
+    )
     return to_menu_item_response(enriched)
 
 
-def delete_menu_item(item_id: str, db: Database | None = None) -> dict[str, str]:
+def delete_menu_item(
+    item_id: str,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> dict[str, str]:
     deleted = menu_repo.delete_menu_item(item_id, db=db)
     inventory_repo.delete_inventory_by_menu_item(deleted["_id"], db=db)
+    audit_service.log_event(
+        module="menu",
+        action="menu.deleted",
+        summary=f"Deleted menu item '{deleted['name']}'",
+        actor=actor,
+        entity_type="menu_item",
+        entity_id=str(deleted["_id"]),
+        db=db,
+    )
     return {"message": f"Menu item '{deleted['name']}' deleted.", "id": str(deleted["_id"])}

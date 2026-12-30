@@ -16,7 +16,7 @@ from app.models.voucher import (
     VoucherValidationResponse,
 )
 from app.repositories import voucher_repo
-from app.services import billing_service
+from app.services import audit_service, billing_service
 from app.utils.constants import OrderType, VoucherType
 from app.utils.exceptions import ConflictError, NotFoundError, ValidationError
 from app.utils.helpers import utc_now
@@ -65,7 +65,11 @@ def _validate_voucher_config(
         raise ValidationError("Expiry date must be after start date.")
 
 
-def create_voucher(payload: VoucherCreate, db: Database | None = None) -> VoucherResponse:
+def create_voucher(
+    payload: VoucherCreate,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> VoucherResponse:
     _validate_voucher_config(
         discount_type=payload.discount_type,
         discount_value=payload.discount_value,
@@ -84,6 +88,16 @@ def create_voucher(payload: VoucherCreate, db: Database | None = None) -> Vouche
         total_usage_limit=payload.total_usage_limit,
         per_customer_limit=payload.per_customer_limit,
         is_active=payload.is_active,
+        db=db,
+    )
+    audit_service.log_event(
+        module="vouchers",
+        action="voucher.created",
+        summary=f"Created voucher '{doc['code']}' ({doc['discount_type']})",
+        actor=actor,
+        entity_type="voucher",
+        entity_id=doc["code"],
+        details={"discount_value": float(doc["discount_value"]), "is_active": bool(doc.get("is_active"))},
         db=db,
     )
     return to_voucher_response(doc)
@@ -116,6 +130,7 @@ def update_voucher(
     voucher_id: str,
     payload: VoucherUpdate,
     db: Database | None = None,
+    actor: dict[str, Any] | None = None,
 ) -> VoucherResponse:
     existing = voucher_repo.get_by_id(voucher_id, db=db)
     if existing is None:
@@ -140,10 +155,24 @@ def update_voucher(
     if not updates:
         return to_voucher_response(existing)
     updated = voucher_repo.update_voucher(voucher_id, updates, db=db)
+    audit_service.log_event(
+        module="vouchers",
+        action="voucher.updated",
+        summary=f"Updated voucher '{updated['code']}'",
+        actor=actor,
+        entity_type="voucher",
+        entity_id=updated["code"],
+        details={"changed_fields": sorted(updates.keys()), "is_active": bool(updated.get("is_active"))},
+        db=db,
+    )
     return to_voucher_response(updated)
 
 
-def delete_voucher(voucher_id: str, db: Database | None = None) -> dict[str, str]:
+def delete_voucher(
+    voucher_id: str,
+    db: Database | None = None,
+    actor: dict[str, Any] | None = None,
+) -> dict[str, str]:
     existing = voucher_repo.get_by_id(voucher_id, db=db)
     if existing is None:
         raise NotFoundError(f"Voucher '{voucher_id}' not found.")
@@ -152,6 +181,15 @@ def delete_voucher(voucher_id: str, db: Database | None = None) -> dict[str, str
             "Cannot delete a voucher that has already been redeemed. Deactivate it instead."
         )
     voucher_repo.delete_voucher(voucher_id, db=db)
+    audit_service.log_event(
+        module="vouchers",
+        action="voucher.deleted",
+        summary=f"Deleted voucher '{existing['code']}'",
+        actor=actor,
+        entity_type="voucher",
+        entity_id=existing["code"],
+        db=db,
+    )
     return {"message": f"Voucher '{existing['code']}' deleted.", "id": str(existing["_id"])}
 
 

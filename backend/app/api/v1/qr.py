@@ -19,7 +19,7 @@ def generate_qr(
     db: Database = Depends(get_db),
 ) -> QRCodeResponse:
     """Generate a secure opaque restaurant or table QR code (admin only)."""
-    return qr_service.generate_qr_code(payload, db=db)
+    return qr_service.generate_qr_code(payload, db=db, actor=_admin)
 
 
 @router.get("/admin/qr", response_model=list[QRCodeResponse], status_code=status.HTTP_200_OK)
@@ -38,7 +38,7 @@ def deactivate_qr(
     db: Database = Depends(get_db),
 ) -> QRCodeResponse:
     """Deactivate a QR code so future scans are rejected (admin only)."""
-    return qr_service.deactivate_qr_code(qr_id, db=db)
+    return qr_service.deactivate_qr_code(qr_id, db=db, actor=_admin)
 
 
 @router.get("/qr/{token}/image", status_code=status.HTTP_200_OK)

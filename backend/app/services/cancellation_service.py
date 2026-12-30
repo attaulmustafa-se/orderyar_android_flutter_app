@@ -17,6 +17,7 @@ from app.models.cancellation import (
     CancellationRequestResponse,
 )
 from app.repositories import cancellation_repo, inventory_repo, order_repo
+from app.services import audit_service
 from app.utils.constants import (
     CancellationRequestStatus,
     CollectionName,
@@ -110,6 +111,16 @@ def request_cancellation(
                 "updated_at": utc_now(),
             }
         },
+    )
+    audit_service.log_event(
+        module="cancellations",
+        action="cancellation.requested",
+        summary=f"Cancellation requested for {order_doc['order_number']} — Reason: {payload.reason}",
+        actor=current_user,
+        entity_type="order",
+        entity_id=order_doc["order_number"],
+        details={"reason": payload.reason},
+        db=db,
     )
     return _to_response(created, db=db)
 
@@ -206,6 +217,16 @@ def approve_cancellation(
         cancellation_repo.mark_stock_restored(updated_req["_id"], db=db)
         updated_req["stock_restored"] = True
 
+    audit_service.log_event(
+        module="cancellations",
+        action="cancellation.approved",
+        summary=f"Approved cancellation for {order_doc['order_number']} (stock restored)",
+        actor=admin_user,
+        entity_type="order",
+        entity_id=order_doc["order_number"],
+        details={"stock_restored": bool(updated_req.get("stock_restored")), "note": payload.note},
+        db=db,
+    )
     return _to_response(updated_req, db=db)
 
 
@@ -241,5 +262,15 @@ def reject_cancellation(
                 "updated_at": utc_now(),
             }
         },
+    )
+    audit_service.log_event(
+        module="cancellations",
+        action="cancellation.rejected",
+        summary=f"Rejected cancellation request for {req['order_number']}",
+        actor=admin_user,
+        entity_type="order",
+        entity_id=req["order_number"],
+        details={"note": payload.note},
+        db=db,
     )
     return _to_response(updated_req, db=db)

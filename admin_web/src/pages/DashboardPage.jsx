@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Banknote, CheckCircle2, Clock, RefreshCw, ShoppingBag, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Banknote, CheckCircle2, Clock, History, RefreshCw, ShoppingBag, TrendingUp } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
+  fetchActivityLogs,
   fetchAllOrders,
   fetchBestSellingItems,
   fetchDailySales,
@@ -19,6 +20,7 @@ export default function DashboardPage() {
   const [bestSellers, setBestSellers] = useState([]);
   const [recentOrders, setRecentOrders] = useState([]);
   const [lowStockItems, setLowStockItems] = useState([]);
+  const [recentActivity, setRecentActivity] = useState([]);
   const [rangeDays, setRangeDays] = useState(7);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,18 +29,20 @@ export default function DashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [t, d, b, o, l] = await Promise.all([
+      const [t, d, b, o, l, a] = await Promise.all([
         fetchTotalOrdersReport(),
         fetchDailySales(rangeDays),
         fetchBestSellingItems(5),
         fetchAllOrders({ limit: 6 }),
         fetchInventory({ lowStockOnly: true }),
+        fetchActivityLogs({ limit: 6 }).catch(() => ({ items: [] })),
       ]);
       setTotals(t);
       setDaily(d);
       setBestSellers(b);
       setRecentOrders(o);
       setLowStockItems(l);
+      setRecentActivity(a?.items || []);
     } catch (err) {
       setError(extractApiError(err));
     } finally {
@@ -197,6 +201,36 @@ export default function DashboardPage() {
               ))
             )}
           </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-[#E6DFD5] bg-white overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#EFEAE2]">
+          <h2 className="text-base font-bold inline-flex items-center gap-2">
+            <History className="h-4 w-4 text-[#C84B28]" /> Recent Activity
+          </h2>
+          <Link to="/activity" className="text-xs font-semibold text-[#C84B28] hover:underline">
+            View full log →
+          </Link>
+        </div>
+        <div className="divide-y divide-[#EFEAE2]">
+          {recentActivity.length === 0 ? (
+            <p className="px-5 py-6 text-center text-sm text-[#6E6259]">
+              No activity recorded yet. Changes will appear here with timestamps once the latest backend is deployed.
+            </p>
+          ) : (
+            recentActivity.map((entry) => (
+              <div key={entry.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium text-[#1F1A17] truncate">{entry.summary}</p>
+                  <p className="text-xs text-[#6E6259]">
+                    {entry.actor_name} · <span className="capitalize">{entry.module}</span>
+                  </p>
+                </div>
+                <span className="text-xs text-[#8E8278] shrink-0">{formatDateTime(entry.created_at)}</span>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

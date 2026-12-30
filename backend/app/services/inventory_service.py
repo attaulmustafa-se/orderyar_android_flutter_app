@@ -11,6 +11,7 @@ from app.models.inventory import (
     StockCheckResult,
 )
 from app.repositories import inventory_repo, menu_repo
+from app.services import audit_service
 from app.utils.exceptions import NotFoundError
 
 
@@ -46,7 +47,10 @@ def update_stock(
     menu_item_id: str,
     payload: InventoryAdjust,
     db: Database | None = None,
+    actor: dict[str, Any] | None = None,
 ) -> InventoryResponse:
+    previous = inventory_repo.get_inventory_by_menu_item(menu_item_id, db=db)
+    old_qty = int(previous["stock_quantity"]) if previous else None
     updated = inventory_repo.update_inventory_record(
         menu_item_id,
         stock_quantity=payload.stock_quantity,
@@ -55,10 +59,23 @@ def update_stock(
         db=db,
     )
     menu_doc = menu_repo.get_menu_item_by_id(menu_item_id, db=db)
+    item_name = menu_doc.get("name") if menu_doc is not None else menu_item_id
     if menu_doc is not None:
         updated["menu_item_name"] = menu_doc.get("name")
         updated["menu_item_price"] = menu_doc.get("price")
         updated["menu_item_is_available"] = menu_doc.get("is_available")
+    new_qty = int(updated["stock_quantity"])
+    qty_text = f"{old_qty} -> {new_qty}" if old_qty is not None else str(new_qty)
+    audit_service.log_event(
+        module="inventory",
+        action="inventory.updated",
+        summary=f"Adjusted stock for '{item_name}': {qty_text} {updated.get('unit', 'serving')}",
+        actor=actor,
+        entity_type="inventory",
+        entity_id=str(menu_item_id),
+        details={"old_stock": old_qty, "new_stock": new_qty},
+        db=db,
+    )
     return _to_inventory_response(updated)
 
 
