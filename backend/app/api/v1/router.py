@@ -16,6 +16,7 @@ from app.api.v1 import (
     inventory,
     menu,
     orders,
+    payments,
     qr,
     reports,
     settings,
@@ -46,3 +47,4 @@ api_router.include_router(activity.router, tags=["Activity Log"])
 api_router.include_router(feedback.router, tags=["Feedback & Ratings"])
 api_router.include_router(banners.router, tags=["Hero Banners"])
 api_router.include_router(deals.router, tags=["Exclusive Deals"])
+api_router.include_router(payments.router, tags=["Payments"])

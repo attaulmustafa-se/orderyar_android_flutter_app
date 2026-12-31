@@ -14,6 +14,7 @@ def to_category_response(doc: dict[str, Any]) -> CategoryResponse:
         name=doc["name"],
         slug=doc["slug"],
         description=doc.get("description"),
+        image_url=doc.get("image_url"),
         display_order=int(doc.get("display_order", 0)),
         is_active=bool(doc.get("is_active", True)),
         created_at=doc["created_at"],
@@ -30,6 +31,7 @@ def create_category(payload: CategoryCreate, db: Database | None = None) -> Cate
     doc = category_repo.create_category(
         name=payload.name,
         description=payload.description,
+        image_url=payload.image_url,
         display_order=payload.display_order,
         is_active=payload.is_active,
         db=db,

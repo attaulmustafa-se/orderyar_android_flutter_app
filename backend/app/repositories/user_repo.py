@@ -75,6 +75,28 @@ def update_user_language(
     )
 
 
+def update_user_profile(
+    user_id: str,
+    *,
+    name: str | None = None,
+    phone: str | None = None,
+    db: Database | None = None,
+) -> dict[str, Any] | None:
+    """Update a user's display name and/or phone number safely."""
+    from pymongo import ReturnDocument
+
+    updates: dict[str, Any] = {"updated_at": utc_now()}
+    if name is not None and name.strip():
+        updates["name"] = name.strip()
+    if phone is not None:
+        updates["phone"] = phone.strip() if phone.strip() else None
+    return _col(db).find_one_and_update(
+        {"_id": to_object_id(user_id, "user_id")},
+        {"$set": updates},
+        return_document=ReturnDocument.AFTER,
+    )
+
+
 def update_password_hash(
     user_id: str,
     password_hash: str,

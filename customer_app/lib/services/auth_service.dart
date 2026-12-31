@@ -42,5 +42,16 @@ class AuthService {
     return AppUser.fromJson(response.data!);
   }
 
+  Future<AppUser> updateProfile({String? name, String? phone}) async {
+    final response = await _client.dio.patch<Map<String, dynamic>>(
+      '/users/me',
+      data: <String, dynamic>{
+        if (name != null) 'name': name.trim(),
+        'phone': (phone != null && phone.trim().isNotEmpty) ? phone.trim() : null,
+      },
+    );
+    return AppUser.fromJson(response.data!);
+  }
+
   Future<void> logout() => _client.clearToken();
 }

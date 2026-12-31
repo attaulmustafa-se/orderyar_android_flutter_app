@@ -25,6 +25,13 @@ class LanguagePreferenceUpdate(BaseModel):
     preferred_language: LanguageCode
 
 
+class ProfileUpdate(BaseModel):
+    """Customer self-service profile update payload (never allows role escalation)."""
+
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    phone: Optional[str] = Field(default=None, max_length=30)
+
+
 class UserCreate(UserBase):
     """Input model for creating a new user account."""
 

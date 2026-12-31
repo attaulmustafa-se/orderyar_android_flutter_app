@@ -527,10 +527,19 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
         title: Row(
           children: <Widget>[
             Container(
-              height: 36,
-              width: 36,
-              decoration: const BoxDecoration(color: AppTheme.saffron, shape: BoxShape.circle),
-              child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
+              height: 40,
+              width: 40,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppTheme.amberWarm, width: 1.5),
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/orderyar_mascot.jpg',
+                  fit: BoxFit.cover,
+                ),
+              ),
             ),
             const SizedBox(width: 10),
             const Column(
@@ -574,13 +583,20 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                       child: Column(
                         children: <Widget>[
                           Container(
-                            height: 52,
-                            width: 52,
+                            height: 82,
+                            width: 82,
+                            padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
-                              color: AppTheme.espresso,
-                              borderRadius: BorderRadius.circular(16),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppTheme.amberWarm, width: 2),
+                              boxShadow: AppTheme.softShadow(false),
                             ),
-                            child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.goldAccent),
+                            child: ClipOval(
+                              child: Image.asset(
+                                'assets/images/orderyar_mascot.jpg',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 12),
                           Text(s.askAiBanner, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),

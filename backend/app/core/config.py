@@ -57,6 +57,15 @@ class Settings(BaseSettings):
     cloudinary_api_secret: str = ""
     cloudinary_folder: str = "orderyar"
 
+    # Optional Safepay online payment gateway (auto-uses sandbox/demo checkout when unset)
+    safepay_api_key: str = ""
+    safepay_secret_key: str = ""
+    safepay_env: str = "sandbox"
+
+    @property
+    def safepay_enabled(self) -> bool:
+        return bool(self.safepay_api_key.strip() and self.safepay_secret_key.strip())
+
     @property
     def cloudinary_enabled(self) -> bool:
         """Return True when all three Cloudinary credentials are configured."""

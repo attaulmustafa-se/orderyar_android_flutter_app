@@ -43,7 +43,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     final cat = menu.categories[idx];
                     final catItems =
                         menu.items.where((i) => i.categoryId == cat.id).toList();
-                    final preview = catItems.isNotEmpty ? catItems.first.imageUrl : '';
+                    final catImgUrl = cat.imageUrl ?? (catItems.isNotEmpty ? catItems.first.imageUrl : '');
+                    final catAsset = cat.fallbackAsset;
                     return Card(
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -53,25 +54,32 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                             SizedBox(
                               height: 92,
                               width: 100,
-                              child: preview.isNotEmpty
+                              child: cat.imageUrl != null
                                   ? Image.network(
-                                      preview,
+                                      cat.imageUrl!,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => Container(
-                                        color: AppTheme.sandSoft,
-                                        child: const Icon(
-                                          Icons.grid_view_rounded,
-                                          color: AppTheme.saffron,
-                                        ),
-                                      ),
+                                      errorBuilder: (_, _, _) => catAsset != null
+                                          ? Image.asset(catAsset, fit: BoxFit.cover)
+                                          : Container(
+                                              color: AppTheme.sandSoft,
+                                              child: const Icon(Icons.grid_view_rounded, color: AppTheme.saffron),
+                                            ),
                                     )
-                                  : Container(
-                                      color: AppTheme.sandSoft,
-                                      child: const Icon(
-                                        Icons.grid_view_rounded,
-                                        color: AppTheme.saffron,
-                                      ),
-                                    ),
+                                  : catAsset != null
+                                      ? Image.asset(catAsset, fit: BoxFit.cover)
+                                      : catImgUrl.isNotEmpty
+                                          ? Image.network(
+                                              catImgUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) => Container(
+                                                color: AppTheme.sandSoft,
+                                                child: const Icon(Icons.grid_view_rounded, color: AppTheme.saffron),
+                                              ),
+                                            )
+                                          : Container(
+                                              color: AppTheme.sandSoft,
+                                              child: const Icon(Icons.grid_view_rounded, color: AppTheme.saffron),
+                                            ),
                             ),
                             Expanded(
                               child: Padding(

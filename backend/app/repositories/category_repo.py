@@ -21,6 +21,7 @@ def create_category(
     *,
     name: str,
     description: str | None = None,
+    image_url: str | None = None,
     display_order: int = 0,
     is_active: bool = True,
     db: Database | None = None,
@@ -30,6 +31,7 @@ def create_category(
         "name": name.strip(),
         "slug": slugify(name),
         "description": description.strip() if description else None,
+        "image_url": image_url.strip() if image_url and image_url.strip() else None,
         "display_order": int(display_order),
         "is_active": is_active,
         "created_at": now,
@@ -71,6 +73,8 @@ def update_category(
             clean["slug"] = slugify(value)
         elif key == "description":
             clean["description"] = value.strip() if value else None
+        elif key == "image_url":
+            clean["image_url"] = value.strip() if value and value.strip() else None
         elif key == "display_order":
             clean["display_order"] = int(value)
         elif key == "is_active":

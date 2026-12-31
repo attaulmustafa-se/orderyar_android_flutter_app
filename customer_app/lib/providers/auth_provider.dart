@@ -91,6 +91,22 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateProfile({required String name, String? phone}) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _user = await _authService.updateProfile(name: name, phone: phone);
+      return true;
+    } catch (err) {
+      _error = DioClient.extractErrorMessage(err);
+      return false;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
   void clearError() {
     _error = null;
     notifyListeners();

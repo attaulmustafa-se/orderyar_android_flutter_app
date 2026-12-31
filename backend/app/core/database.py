@@ -67,6 +67,7 @@ COLLECTION_VALIDATORS: dict[str, dict[str, Any]] = {
                 "name": {"bsonType": "string", "minLength": 1},
                 "slug": {"bsonType": "string", "minLength": 1},
                 "description": {"bsonType": ["string", "null"]},
+                "image_url": {"bsonType": ["string", "null"]},
                 "display_order": {"bsonType": ["int", "long"], "minimum": 0},
                 "is_active": {"bsonType": "bool"},
                 "created_at": {"bsonType": "date"},

@@ -26,7 +26,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _addressCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _tableCtrl = TextEditingController();
+  final _cardHolderCtrl = TextEditingController();
+  final _cardNumCtrl = TextEditingController();
+  final _cardExpCtrl = TextEditingController();
+  final _cardCvvCtrl = TextEditingController();
   String _payment = 'Cash_On_Pickup';
+  String _onlineMethod = 'safepay'; // 'safepay' | 'card'
   bool _submitting = false;
 
   @override
@@ -45,6 +50,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _addressCtrl.dispose();
     _phoneCtrl.dispose();
     _tableCtrl.dispose();
+    _cardHolderCtrl.dispose();
+    _cardNumCtrl.dispose();
+    _cardExpCtrl.dispose();
+    _cardCvvCtrl.dispose();
     super.dispose();
   }
 
@@ -71,7 +80,41 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     setState(() => _submitting = true);
     try {
+      final orderService = context.read<OrderService>();
+      final dioClient = context.read<DioClient>();
+      String? paymentRefNote;
+      if (_payment == 'Simulated_Paid') {
+        String? last4;
+        if (_onlineMethod == 'card') {
+          final digits = _cardNumCtrl.text.replaceAll(RegExp(r'\D'), '');
+          if (digits.length < 13 || _cardExpCtrl.text.trim().length < 4 || _cardCvvCtrl.text.trim().length < 3) {
+            setState(() => _submitting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Please enter valid card details (number, expiry, CVV).')),
+            );
+            return;
+          }
+          last4 = digits.substring(digits.length - 4);
+        }
+        // Only send masked last 4 digits — NEVER send or store raw PAN or CVV!
+        final payRes = await dioClient.dio.post<Map<String, dynamic>>(
+          '/payments/checkout',
+          data: <String, dynamic>{
+            'method': _onlineMethod,
+            'amount': cart.total,
+            'currency': 'PKR',
+            'card_last4': ?last4,
+            if (_cardHolderCtrl.text.trim().isNotEmpty) 'card_holder': _cardHolderCtrl.text.trim(),
+          },
+        );
+        final ref = payRes.data?['reference']?.toString();
+        if (ref != null && ref.isNotEmpty) {
+          paymentRefNote = '${_onlineMethod == 'safepay' ? 'Safepay' : 'Card'} Ref: $ref';
+        }
+      }
+
       final extraParts = <String>[];
+      if (paymentRefNote != null) extraParts.add(paymentRefNote);
       if (cart.orderType == 'delivery' && _addressCtrl.text.trim().isNotEmpty) {
         extraParts.add('Delivery Address: ${_addressCtrl.text.trim()}');
       }
@@ -86,7 +129,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ? (_tableCtrl.text.trim().isNotEmpty ? _tableCtrl.text.trim() : cart.tableNumber)
           : null;
 
-      final order = await context.read<OrderService>().createOrder(
+      final order = await orderService.createOrder(
             items: cart.items,
             paymentStatus: _payment,
             orderType: cart.orderType,
@@ -246,30 +289,101 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text('Payment Method (Simulated)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const Text('Payment Method', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 6),
                   RadioGroup<String>(
-                    groupValue: _payment,
+                    groupValue: _payment == 'Cash_On_Pickup' ? 'cash' : _onlineMethod,
                     onChanged: (v) {
-                      if (v != null) setState(() => _payment = v);
+                      if (v == null) return;
+                      setState(() {
+                        if (v == 'cash') {
+                          _payment = 'Cash_On_Pickup';
+                        } else {
+                          _payment = 'Simulated_Paid';
+                          _onlineMethod = v;
+                        }
+                      });
                     },
                     child: const Column(
                       children: <Widget>[
                         RadioListTile<String>(
-                          value: 'Cash_On_Pickup',
-                          title: Text('Cash on Pickup / Delivery'),
+                          value: 'cash',
+                          title: Text('Cash on Pickup / Delivery', style: TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text('Pay when you receive your order', style: TextStyle(fontSize: 11.5)),
                           contentPadding: EdgeInsets.zero,
                           activeColor: AppTheme.saffron,
                         ),
                         RadioListTile<String>(
-                          value: 'Simulated_Paid',
-                          title: Text('Simulated Online Payment (Demo)'),
+                          value: 'safepay',
+                          title: Text('Safepay Online (Sandbox)', style: TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text('Pay securely via Safepay checkout (wallets & cards)', style: TextStyle(fontSize: 11.5)),
+                          contentPadding: EdgeInsets.zero,
+                          activeColor: AppTheme.saffron,
+                        ),
+                        RadioListTile<String>(
+                          value: 'card',
+                          title: Text('Credit / Debit Card (Sandbox)', style: TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text('Visa / Mastercard · only last 4 digits sent', style: TextStyle(fontSize: 11.5)),
                           contentPadding: EdgeInsets.zero,
                           activeColor: AppTheme.saffron,
                         ),
                       ],
                     ),
                   ),
+                  if (_payment == 'Simulated_Paid' && _onlineMethod == 'card') ...<Widget>[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _cardHolderCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Cardholder Name',
+                        prefixIcon: Icon(Icons.person_outline_rounded, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _cardNumCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 19,
+                      decoration: const InputDecoration(
+                        labelText: 'Card Number',
+                        hintText: '4242 4242 4242 4242',
+                        counterText: '',
+                        prefixIcon: Icon(Icons.credit_card_rounded, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: TextField(
+                            controller: _cardExpCtrl,
+                            keyboardType: TextInputType.datetime,
+                            maxLength: 5,
+                            decoration: const InputDecoration(
+                              labelText: 'Expiry (MM/YY)',
+                              hintText: '12/28',
+                              counterText: '',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: _cardCvvCtrl,
+                            keyboardType: TextInputType.number,
+                            obscureText: true,
+                            maxLength: 4,
+                            decoration: const InputDecoration(
+                              labelText: 'CVV',
+                              hintText: '•••',
+                              counterText: '',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

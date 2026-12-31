@@ -5,7 +5,8 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/locale_provider.dart';
 
-/// Stitch-faithful floating pill bottom navigation bar with raised circular Burgundy AI Host button.
+/// Stylish layered floating bottom navigation bar with active burgundy capsule pills
+/// and a raised circular Orderyar AI Mascot button in the center.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -17,10 +18,21 @@ class AppShell extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final current = navigationShell.currentIndex;
 
-    final pillBg = isDark ? AppTheme.darkSurface : Colors.white;
-    final borderClr = isDark ? AppTheme.darkBorder : AppTheme.sandBorder;
-    final activeClr = isDark ? AppTheme.darkPrimary : AppTheme.saffron;
-    final inactiveClr = isDark ? AppTheme.darkMuted : AppTheme.muted;
+    final barGradient = isDark
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[Color(0xFF31272D), Color(0xFF20191D)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[Colors.white, Color(0xFFFBF6F1)],
+          );
+    final borderClr = isDark ? const Color(0xFF4B3C45) : const Color(0xFFE7D8CE);
+    final activePillBg = isDark ? AppTheme.saffron.withValues(alpha: 0.42) : AppTheme.sandSoft;
+    final activeClr = isDark ? AppTheme.amberWarm : AppTheme.saffron;
+    final inactiveClr = isDark ? const Color(0xFFC5B8BE) : const Color(0xFF6B6268);
     final ringBg = isDark ? AppTheme.darkBg : AppTheme.cream;
 
     void onTap(int index) {
@@ -36,24 +48,24 @@ class AppShell extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
           child: SizedBox(
-            height: 74,
+            height: 82,
             child: Stack(
               alignment: Alignment.bottomCenter,
               clipBehavior: Clip.none,
               children: <Widget>[
                 Container(
-                  height: 62,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  height: 68,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: pillBg,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: borderClr),
+                    gradient: barGradient,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: borderClr, width: 1.2),
                     boxShadow: <BoxShadow>[
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.11),
-                        blurRadius: 22,
+                        color: AppTheme.saffron.withValues(alpha: isDark ? 0.25 : 0.12),
+                        blurRadius: 24,
                         offset: const Offset(0, 8),
                       ),
                     ],
@@ -65,6 +77,7 @@ class AppShell extends StatelessWidget {
                         activeIcon: Icons.home_rounded,
                         label: s.navHome,
                         selected: current == 0,
+                        activePillBg: activePillBg,
                         activeColor: activeClr,
                         inactiveColor: inactiveClr,
                         onTap: () => onTap(0),
@@ -74,16 +87,18 @@ class AppShell extends StatelessWidget {
                         activeIcon: Icons.restaurant_menu_rounded,
                         label: s.navMenu,
                         selected: current == 1,
+                        activePillBg: activePillBg,
                         activeColor: activeClr,
                         inactiveColor: inactiveClr,
                         onTap: () => onTap(1),
                       ),
-                      const SizedBox(width: 68), // Spacer for raised center AI button
+                      const SizedBox(width: 72), // Spacer for raised center mascot button
                       _NavSlot(
                         icon: Icons.receipt_long_outlined,
                         activeIcon: Icons.receipt_long_rounded,
                         label: s.navOrders,
                         selected: current == 3,
+                        activePillBg: activePillBg,
                         activeColor: activeClr,
                         inactiveColor: inactiveClr,
                         onTap: () => onTap(3),
@@ -93,6 +108,7 @@ class AppShell extends StatelessWidget {
                         activeIcon: Icons.person_rounded,
                         label: s.navProfile,
                         selected: current == 4,
+                        activePillBg: activePillBg,
                         activeColor: activeClr,
                         inactiveColor: inactiveClr,
                         onTap: () => onTap(4),
@@ -100,30 +116,40 @@ class AppShell extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Raised circular Burgundy AI Host button
+                // Raised circular Orderyar AI Mascot button with gold halo
                 Positioned(
                   top: 0,
                   child: GestureDetector(
                     onTap: () => onTap(2),
                     child: Container(
-                      height: 60,
-                      width: 60,
+                      height: 64,
+                      width: 64,
+                      padding: const EdgeInsets.all(2.5),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppTheme.saffron,
-                        border: Border.all(color: ringBg, width: 4),
+                        gradient: const LinearGradient(
+                          colors: <Color>[AppTheme.amberWarm, AppTheme.saffron],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        border: Border.all(color: ringBg, width: 3.5),
                         boxShadow: <BoxShadow>[
                           BoxShadow(
-                            color: AppTheme.saffron.withValues(alpha: current == 2 ? 0.55 : 0.34),
-                            blurRadius: current == 2 ? 18 : 12,
-                            offset: const Offset(0, 4),
+                            color: AppTheme.saffron.withValues(alpha: current == 2 ? 0.58 : 0.36),
+                            blurRadius: current == 2 ? 20 : 12,
+                            offset: const Offset(0, 5),
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: Colors.white,
-                        size: 26,
+                      child: ClipOval(
+                        child: Image.asset(
+                          'assets/images/orderyar_mascot.jpg',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            color: AppTheme.saffron,
+                            child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 26),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -143,6 +169,7 @@ class _NavSlot extends StatelessWidget {
     required this.activeIcon,
     required this.label,
     required this.selected,
+    required this.activePillBg,
     required this.activeColor,
     required this.inactiveColor,
     required this.onTap,
@@ -152,6 +179,7 @@ class _NavSlot extends StatelessWidget {
   final IconData activeIcon;
   final String label;
   final bool selected;
+  final Color activePillBg;
   final Color activeColor;
   final Color inactiveColor;
   final VoidCallback onTap;
@@ -162,26 +190,37 @@ class _NavSlot extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(
-              selected ? activeIcon : icon,
-              color: selected ? activeColor : inactiveColor,
-              size: 22,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected ? activePillBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? activeColor : inactiveColor,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  selected ? activeIcon : icon,
+                  color: selected ? activeColor : inactiveColor,
+                  size: 22,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? activeColor : inactiveColor,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

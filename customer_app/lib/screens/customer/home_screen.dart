@@ -15,6 +15,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/menu_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../services/banner_service.dart';
 import '../../services/deal_service.dart';
 import '../../services/feature_services.dart';
@@ -152,7 +153,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final auth = context.watch<AuthProvider>();
     final menu = context.watch<MenuProvider>();
     final cart = context.watch<CartProvider>();
-    final s = context.watch<LocaleProvider>().strings;
+    final localeProv = context.watch<LocaleProvider>();
+    final themeProv = context.watch<ThemeProvider>();
+    final s = localeProv.strings;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final firstName = auth.user?.name.split(' ').first ?? 'Guest';
 
@@ -234,6 +237,43 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
+                  // Compact Language Switcher pill
+                  PopupMenuButton<String>(
+                    tooltip: 'Change language',
+                    onSelected: (code) => localeProv.setLanguage(code, syncBackend: auth.isAuthenticated),
+                    itemBuilder: (_) => const <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(value: 'en', child: Text('English')),
+                      PopupMenuItem<String>(value: 'roman_ur', child: Text('Roman Urdu')),
+                      PopupMenuItem<String>(value: 'ur', child: Text('اردو')),
+                    ],
+                    child: Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: circleBg,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: borderClr),
+                      ),
+                      child: Center(
+                        child: Text(
+                          localeProv.code == 'ur'
+                              ? 'اردو'
+                              : (localeProv.code == 'roman_ur' ? 'UR' : 'EN'),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: titleInk),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _CircleActionButton(
+                    icon: themeProv.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                    tooltip: themeProv.isDark ? 'Light mode' : 'Dark mode',
+                    bg: circleBg,
+                    border: borderClr,
+                    iconColor: themeProv.isDark ? AppTheme.amberWarm : titleInk,
+                    onTap: () => themeProv.toggleDarkMode(!themeProv.isDark),
+                  ),
+                  const SizedBox(width: 6),
                   _CircleActionButton(
                     icon: Icons.qr_code_scanner_rounded,
                     tooltip: s.scanQr,
@@ -242,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     iconColor: titleInk,
                     onTap: () => context.push('/qr-scan'),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Badge(
                     isLabelVisible: cart.itemCount > 0,
                     backgroundColor: AppTheme.saffron,
@@ -452,7 +492,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
-                  height: 98,
+                  height: 120,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: menu.categories.length,
@@ -460,45 +500,65 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemBuilder: (_, idx) {
                       final cat = menu.categories[idx];
                       final count = allItems.where((i) => i.categoryId == cat.id).length;
+                      final fallbackAsset = cat.fallbackAsset;
+                      final firstDishImg = allItems.where((i) => i.categoryId == cat.id).firstOrNull?.imageUrl;
                       return InkWell(
                         onTap: () => context.go('/menu?category=${cat.id}'),
                         borderRadius: BorderRadius.circular(18),
                         child: Container(
-                          width: 90,
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                          width: 96,
                           decoration: BoxDecoration(
                             color: circleBg,
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(color: borderClr),
                             boxShadow: AppTheme.softShadow(isDark),
                           ),
+                          clipBehavior: Clip.antiAlias,
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
                             children: <Widget>[
-                              Container(
-                                height: 38,
-                                width: 38,
-                                decoration: BoxDecoration(
-                                  color: isDark ? AppTheme.darkContainer : AppTheme.sandSoft,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  _categoryIcon(cat.name),
-                                  size: 19,
-                                  color: isDark ? AppTheme.darkPrimary : AppTheme.saffron,
-                                ),
+                              SizedBox(
+                                height: 70,
+                                width: double.infinity,
+                                child: cat.imageUrl != null
+                                    ? Image.network(
+                                        cat.imageUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => fallbackAsset != null
+                                            ? Image.asset(fallbackAsset, fit: BoxFit.cover)
+                                            : Container(
+                                                color: isDark ? AppTheme.darkContainer : AppTheme.sandSoft,
+                                                child: Icon(_categoryIcon(cat.name), color: AppTheme.saffron),
+                                              ),
+                                      )
+                                    : fallbackAsset != null
+                                        ? Image.asset(fallbackAsset, fit: BoxFit.cover)
+                                        : (firstDishImg != null
+                                            ? DishImage(url: firstDishImg, fit: BoxFit.cover)
+                                            : Container(
+                                                color: isDark ? AppTheme.darkContainer : AppTheme.sandSoft,
+                                                child: Icon(_categoryIcon(cat.name), color: AppTheme.saffron),
+                                              )),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                cat.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: titleInk),
-                              ),
-                              Text(
-                                '$count dish${count == 1 ? '' : 'es'}',
-                                style: TextStyle(fontSize: 9.5, color: mutedInk),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: <Widget>[
+                                      Text(
+                                        cat.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.w800, color: titleInk),
+                                      ),
+                                      Text(
+                                        '$count dish${count == 1 ? '' : 'es'}',
+                                        style: TextStyle(fontSize: 9.2, color: mutedInk),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
                           ),

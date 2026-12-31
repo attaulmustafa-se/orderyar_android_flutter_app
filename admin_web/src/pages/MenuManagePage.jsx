@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ImagePlus, Pencil, Plus, Search, Trash2, UploadCloud } from 'lucide-react';
 import {
   applyBulkSale,
   createCategory,
@@ -12,6 +12,7 @@ import {
   toggleMenuAvailability,
   updateCategory,
   updateMenuItem,
+  uploadMenuImage,
 } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
 import Dialog from '../components/common/Dialog.jsx';
@@ -21,7 +22,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { extractApiError, formatPKR } from '../utils/formatters.js';
 
 const EMPTY_ITEM = { name: '', description: '', category_id: '', price: '', image_url: '', tags: '', prep_time_minutes: 15, is_available: true, initial_stock: 10, low_stock_threshold: 5, unit: 'serving' };
-const EMPTY_CAT = { name: '', description: '', display_order: 1, is_active: true };
+const EMPTY_CAT = { name: '', description: '', image_url: '', display_order: 1, is_active: true };
 
 export default function MenuManagePage() {
   const toast = useToast();
@@ -41,6 +42,8 @@ export default function MenuManagePage() {
   const [editingCat, setEditingCat] = useState(null);
   const [catForm, setCatForm] = useState(EMPTY_CAT);
   const [savingCat, setSavingCat] = useState(false);
+  const [uploadingCatImg, setUploadingCatImg] = useState(false);
+  const catImgInputRef = useRef(null);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -102,11 +105,31 @@ export default function MenuManagePage() {
     }
   };
 
+  const handleCatImageFile = async (file) => {
+    if (!file) return;
+    setUploadingCatImg(true);
+    try {
+      const res = await uploadMenuImage(file);
+      setCatForm((p) => ({ ...p, image_url: res.image_url }));
+      toast.success('Category image uploaded.');
+    } catch (err) {
+      toast.error(extractApiError(err));
+    } finally {
+      setUploadingCatImg(false);
+    }
+  };
+
   const handleSaveCat = async (e) => {
     e.preventDefault();
     setSavingCat(true);
     try {
-      const payload = { name: catForm.name.trim(), description: catForm.description.trim() || null, display_order: Number(catForm.display_order), is_active: Boolean(catForm.is_active) };
+      const payload = {
+        name: catForm.name.trim(),
+        description: catForm.description.trim() || null,
+        image_url: catForm.image_url.trim() || null,
+        display_order: Number(catForm.display_order),
+        is_active: Boolean(catForm.is_active),
+      };
       if (editingCat) await updateCategory(editingCat.id, payload);
       else await createCategory(payload);
       toast.success('Category saved.');
@@ -309,16 +332,25 @@ export default function MenuManagePage() {
         <div className="rounded-2xl border border-[#E6DFD5] bg-white overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-[#FAF8F5] text-left text-xs font-semibold text-[#6E6259]">
-              <tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Name</th><th className="px-5 py-3">Description</th><th className="px-5 py-3 text-right">Actions</th></tr>
+              <tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Image</th><th className="px-5 py-3">Name</th><th className="px-5 py-3">Description</th><th className="px-5 py-3 text-right">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-[#EFEAE2]">
               {categories.map((cat) => (
                 <tr key={cat.id}>
                   <td className="px-5 py-3">{cat.display_order}</td>
+                  <td className="px-5 py-3">
+                    {cat.image_url ? (
+                      <img src={cat.image_url} alt={cat.name} className="h-11 w-11 rounded-xl object-cover border border-[#E6DFD5]" />
+                    ) : (
+                      <div className="h-11 w-11 rounded-xl bg-[#FAF3E8] border border-[#E6DFD5] flex items-center justify-center text-[#B8ABA0]">
+                        <ImagePlus className="h-4 w-4" />
+                      </div>
+                    )}
+                  </td>
                   <td className="px-5 py-3 font-semibold">{cat.name}</td>
                   <td className="px-5 py-3 text-[#5A4F47]">{cat.description || '—'}</td>
                   <td className="px-5 py-3 text-right">
-                    <button type="button" onClick={() => { setEditingCat(cat); setCatForm({ name: cat.name, description: cat.description || '', display_order: cat.display_order, is_active: cat.is_active }); setCatModal(true); }} className="p-2 text-[#5A4F47] hover:text-[#1F1A17]"><Pencil className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => { setEditingCat(cat); setCatForm({ name: cat.name, description: cat.description || '', image_url: cat.image_url || '', display_order: cat.display_order, is_active: cat.is_active }); setCatModal(true); }} className="p-2 text-[#5A4F47] hover:text-[#1F1A17]"><Pencil className="h-4 w-4" /></button>
                     <button type="button" onClick={() => setDeleteTarget({ type: 'category', id: cat.id, name: cat.name })} className="p-2 text-[#5A4F47] hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                   </td>
                 </tr>
@@ -356,10 +388,45 @@ export default function MenuManagePage() {
         <form onSubmit={handleSaveCat} className="space-y-3 text-sm">
           <input required placeholder="Category name" value={catForm.name} onChange={(e) => setCatForm((p) => ({ ...p, name: e.target.value }))} className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2" />
           <textarea rows={2} placeholder="Description" value={catForm.description} onChange={(e) => setCatForm((p) => ({ ...p, description: e.target.value }))} className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2" />
+          <div className="space-y-2 rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] p-3">
+            <p className="text-xs font-semibold text-[#5A4F47]">Category Picture (optional)</p>
+            <div className="flex items-center gap-3">
+              {catForm.image_url ? (
+                <img src={catForm.image_url} alt="Preview" className="h-14 w-14 rounded-xl object-cover border border-[#E6DFD5]" />
+              ) : (
+                <div className="h-14 w-14 rounded-xl bg-white border border-[#E6DFD5] flex items-center justify-center text-[#B8ABA0]">
+                  <ImagePlus className="h-5 w-5" />
+                </div>
+              )}
+              <div className="flex-1 space-y-1.5">
+                <input
+                  ref={catImgInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    handleCatImageFile(f);
+                  }}
+                />
+                <Button type="button" variant="outline" size="sm" loading={uploadingCatImg} onClick={() => catImgInputRef.current?.click()}>
+                  <UploadCloud className="h-3.5 w-3.5" /> {catForm.image_url ? 'Change Picture' : 'Upload Picture'}
+                </Button>
+                <input
+                  type="url"
+                  placeholder="https://... (optional)"
+                  value={catForm.image_url}
+                  onChange={(e) => setCatForm((p) => ({ ...p, image_url: e.target.value }))}
+                  className="w-full rounded-lg border border-[#E6DFD5] bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            </div>
+          </div>
           <input type="number" min="0" value={catForm.display_order} onChange={(e) => setCatForm((p) => ({ ...p, display_order: e.target.value }))} className="w-32 rounded-xl border border-[#E6DFD5] px-3 py-2" />
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={() => setCatModal(false)}>Cancel</Button>
-            <Button type="submit" loading={savingCat}>Save</Button>
+            <Button type="submit" loading={savingCat} disabled={uploadingCatImg}>Save</Button>
           </div>
         </form>
       </Dialog>

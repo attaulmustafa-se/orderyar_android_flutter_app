@@ -16,10 +16,11 @@ void main() {
 
   testWidgets('Orderyar app boots into Splash Screen', (WidgetTester tester) async {
     await tester.pumpWidget(const OrderyarApp());
-    expect(find.text('Orderyar'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2500));
-    await tester.pumpAndSettle();
-    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('ORDERYAR'), findsOneWidget);
+    expect(find.text('Crafted Fresh · Served Effortlessly'), findsOneWidget);
+    expect(find.text('Opening your table...'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 2200));
+    await tester.pump(const Duration(milliseconds: 4200));
   });
 
   test('AppFormatters formats PKR amounts cleanly', () {

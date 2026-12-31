@@ -10,9 +10,118 @@ import '../../providers/orders_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/common/state_views.dart';
 
-/// Stitch-styled Profile & Settings Screen with 2-col quick tiles, Warm Dark Mode, Language pills & clean footer.
+/// Stitch-styled Profile & Settings Screen with Edit Profile, 2-col quick tiles, Warm Dark Mode & Language pills.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _showEditProfileSheet(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final user = auth.user;
+    if (user == null) return;
+    final nameCtrl = TextEditingController(text: user.name);
+    final phoneCtrl = TextEditingController(text: user.phone ?? '');
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) {
+        bool saving = false;
+        String? localErr;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) => Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              6,
+              20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'Edit Profile',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? AppTheme.darkText : AppTheme.espresso,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: nameCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Full Name',
+                    prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Phone Number',
+                    hintText: '+92 3XX XXXXXXX',
+                    prefixIcon: Icon(Icons.phone_outlined, size: 19),
+                  ),
+                ),
+                if (localErr != null) ...<Widget>[
+                  const SizedBox(height: 10),
+                  Text(localErr!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                ],
+                const SizedBox(height: 18),
+                ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final nextName = nameCtrl.text.trim();
+                          if (nextName.isEmpty) {
+                            setModalState(() => localErr = 'Please enter your name.');
+                            return;
+                          }
+                          setModalState(() {
+                            saving = true;
+                            localErr = null;
+                          });
+                          final ok = await auth.updateProfile(
+                            name: nextName,
+                            phone: phoneCtrl.text.trim(),
+                          );
+                          if (!ctx.mounted) return;
+                          if (ok) {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Profile updated successfully!')),
+                            );
+                          } else {
+                            setModalState(() {
+                              saving = false;
+                              localErr = auth.error ?? 'Could not update profile.';
+                            });
+                          }
+                        },
+                  child: saving
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text('Save Changes'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -204,6 +313,15 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                IconButton(
+                  tooltip: 'Edit Profile',
+                  onPressed: () => _showEditProfileSheet(context),
+                  style: IconButton.styleFrom(
+                    backgroundColor: isDark ? AppTheme.darkContainer : AppTheme.sandSoft,
+                    foregroundColor: isDark ? AppTheme.darkPrimary : AppTheme.saffron,
+                  ),
+                  icon: const Icon(Icons.edit_outlined, size: 19),
+                ),
               ],
             ),
           ),
@@ -296,7 +414,7 @@ class ProfileScreen extends StatelessWidget {
             children: <Widget>[
               Text('Orderyar Bistro', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ink)),
               const SizedBox(height: 2),
-              Text('Version 1.0.2 · Freshly Crafted', style: TextStyle(fontSize: 11.5, color: muted)),
+              Text('Version 1.0.8 · Freshly Crafted', style: TextStyle(fontSize: 11.5, color: muted)),
             ],
           ),
         ],
