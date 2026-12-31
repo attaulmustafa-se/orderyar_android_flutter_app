@@ -195,108 +195,151 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 114),
             children: <Widget>[
-              // 1. Greeting Header
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              isDark ? Icons.nightlight_round : Icons.location_on_outlined,
-                              size: 13,
-                              color: subInk,
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                cart.tableNumber != null
-                                    ? 'Orderyar Bistro · Table ${cart.tableNumber}'
-                                    : (isDark ? 'Evening Dining · Islamabad' : 'Orderyar Bistro · Islamabad'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: subInk),
-                              ),
-                            ),
-                          ],
+              // 1. Warm Colored Greeting Header Band
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                decoration: BoxDecoration(
+                  gradient: isDark
+                      ? const LinearGradient(
+                          colors: <Color>[Color(0xFF3E1826), Color(0xFF251E22)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : const LinearGradient(
+                          colors: <Color>[Color(0xFFFDF3EE), Color(0xFFF4E1E1)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Salam, $firstName',
-                          style: TextStyle(
-                            fontSize: 27,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: titleInk,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: isDark
+                        ? AppTheme.saffron.withValues(alpha: 0.45)
+                        : AppTheme.saffron.withValues(alpha: 0.14),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                isDark ? Icons.nightlight_round : Icons.location_on_outlined,
+                                size: 13,
+                                color: subInk,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  cart.tableNumber != null
+                                      ? 'Orderyar Bistro · Table ${cart.tableNumber}'
+                                      : (isDark ? 'Evening Dining · Islamabad' : 'Orderyar Bistro · Islamabad'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: subInk),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Salam, $firstName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 25,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: titleInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Compact Language Switcher pill
+                    PopupMenuButton<String>(
+                      tooltip: 'Change language',
+                      onSelected: (code) => localeProv.setLanguage(code, syncBackend: auth.isAuthenticated),
+                      itemBuilder: (_) => const <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(value: 'en', child: Text('English')),
+                        PopupMenuItem<String>(value: 'roman_ur', child: Text('Roman Urdu')),
+                        PopupMenuItem<String>(value: 'ur', child: Text('اردو')),
+                      ],
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 9),
+                        decoration: BoxDecoration(
+                          color: circleBg,
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(color: borderClr),
+                        ),
+                        child: Center(
+                          child: Text(
+                            localeProv.code == 'ur'
+                                ? 'اردو'
+                                : (localeProv.code == 'roman_ur' ? 'UR' : 'EN'),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: titleInk),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  // Compact Language Switcher pill
-                  PopupMenuButton<String>(
-                    tooltip: 'Change language',
-                    onSelected: (code) => localeProv.setLanguage(code, syncBackend: auth.isAuthenticated),
-                    itemBuilder: (_) => const <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(value: 'en', child: Text('English')),
-                      PopupMenuItem<String>(value: 'roman_ur', child: Text('Roman Urdu')),
-                      PopupMenuItem<String>(value: 'ur', child: Text('اردو')),
-                    ],
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: circleBg,
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: borderClr),
-                      ),
-                      child: Center(
-                        child: Text(
-                          localeProv.code == 'ur'
-                              ? 'اردو'
-                              : (localeProv.code == 'roman_ur' ? 'UR' : 'EN'),
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: titleInk),
-                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  _CircleActionButton(
-                    icon: themeProv.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                    tooltip: themeProv.isDark ? 'Light mode' : 'Dark mode',
-                    bg: circleBg,
-                    border: borderClr,
-                    iconColor: themeProv.isDark ? AppTheme.amberWarm : titleInk,
-                    onTap: () => themeProv.toggleDarkMode(!themeProv.isDark),
-                  ),
-                  const SizedBox(width: 6),
-                  _CircleActionButton(
-                    icon: Icons.qr_code_scanner_rounded,
-                    tooltip: s.scanQr,
-                    bg: circleBg,
-                    border: borderClr,
-                    iconColor: titleInk,
-                    onTap: () => context.push('/qr-scan'),
-                  ),
-                  const SizedBox(width: 6),
-                  Badge(
-                    isLabelVisible: cart.itemCount > 0,
-                    backgroundColor: AppTheme.saffron,
-                    label: Text('${cart.itemCount}', style: const TextStyle(color: Colors.white, fontSize: 10)),
-                    child: _CircleActionButton(
-                      icon: Icons.shopping_bag_outlined,
-                      tooltip: s.cart,
+                    const SizedBox(width: 5),
+                    _CircleActionButton(
+                      icon: themeProv.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                      tooltip: themeProv.isDark ? 'Light mode' : 'Dark mode',
+                      bg: circleBg,
+                      border: borderClr,
+                      iconColor: themeProv.isDark ? AppTheme.amberWarm : titleInk,
+                      size: 36,
+                      onTap: () => themeProv.toggleDarkMode(!themeProv.isDark),
+                    ),
+                    const SizedBox(width: 5),
+                    _CircleActionButton(
+                      icon: Icons.qr_code_scanner_rounded,
+                      tooltip: s.scanQr,
                       bg: circleBg,
                       border: borderClr,
                       iconColor: titleInk,
-                      onTap: () => context.push('/cart'),
+                      size: 36,
+                      onTap: () => context.push('/qr-scan'),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 7),
+                    // Prominent Solid Burgundy Cart Button (bigger & unmistakably distinct)
+                    Badge(
+                      isLabelVisible: cart.itemCount > 0,
+                      backgroundColor: AppTheme.amberWarm,
+                      textColor: AppTheme.espresso,
+                      label: Text(
+                        '${cart.itemCount}',
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900),
+                      ),
+                      child: InkWell(
+                        onTap: () => context.push('/cart'),
+                        borderRadius: BorderRadius.circular(99),
+                        child: Container(
+                          height: 46,
+                          width: 46,
+                          decoration: BoxDecoration(
+                            color: AppTheme.saffron,
+                            shape: BoxShape.circle,
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: AppTheme.saffron.withValues(alpha: 0.35),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(Icons.shopping_bag_rounded, size: 22, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 14),
 
@@ -421,13 +464,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 18),
 
-              // 4. Quick Actions Row
+              // 4. Modern Tinted Quick Action Cards
               Row(
                 children: <Widget>[
                   Expanded(
                     child: _QuickActionTile(
                       icon: Icons.auto_awesome_rounded,
                       label: 'AI Host',
+                      caption: 'Voice & chat',
                       color: AppTheme.saffron,
                       bg: circleBg,
                       border: borderClr,
@@ -435,11 +479,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: () => context.go('/assistant'),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: _QuickActionTile(
                       icon: Icons.qr_code_scanner_rounded,
                       label: 'Scan QR',
+                      caption: 'Table mode',
                       color: AppTheme.herb,
                       bg: circleBg,
                       border: borderClr,
@@ -447,12 +492,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: () => context.push('/qr-scan'),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: _QuickActionTile(
                       icon: Icons.view_in_ar_rounded,
                       label: '3D / AR',
-                      color: const Color(0xFFC47A12),
+                      caption: 'Live preview',
+                      color: const Color(0xFFB86B0A),
                       bg: circleBg,
                       border: borderClr,
                       textColor: titleInk,
@@ -465,11 +511,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: _QuickActionTile(
                       icon: Icons.receipt_long_rounded,
                       label: 'Orders',
+                      caption: 'Track live',
                       color: AppTheme.crimsonPrice,
                       bg: circleBg,
                       border: borderClr,
@@ -970,13 +1017,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       children: <Widget>[
                         Container(
-                          height: 40,
-                          width: 40,
+                          height: 48,
+                          width: 48,
+                          padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
-                            color: AppTheme.amberWarm.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
+                            border: Border.all(color: AppTheme.amberWarm, width: 1.8),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: AppTheme.amberWarm.withValues(alpha: 0.35),
+                                blurRadius: 10,
+                              ),
+                            ],
                           ),
-                          child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.amberWarm, size: 22),
+                          child: ClipOval(
+                            child: Image.asset(
+                              'assets/images/orderyar_mascot.jpg',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         const Expanded(
@@ -1408,6 +1467,7 @@ class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({
     required this.icon,
     required this.label,
+    required this.caption,
     required this.color,
     required this.bg,
     required this.border,
@@ -1417,6 +1477,7 @@ class _QuickActionTile extends StatelessWidget {
 
   final IconData icon;
   final String label;
+  final String caption;
   final Color color;
   final Color bg;
   final Color border;
@@ -1425,34 +1486,59 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: border),
-          boxShadow: AppTheme.softShadow(Theme.of(context).brightness == Brightness.dark),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              color.withValues(alpha: isDark ? 0.22 : 0.11),
+              bg,
+            ],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: isDark ? 0.40 : 0.22)),
+          boxShadow: AppTheme.softShadow(isDark),
         ),
         child: Column(
           children: <Widget>[
             Container(
-              height: 36,
-              width: 36,
+              height: 40,
+              width: 40,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
+                color: color,
+                borderRadius: BorderRadius.circular(13),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.30),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
-              child: Icon(icon, size: 18, color: color),
+              child: Icon(icon, size: 19, color: Colors.white),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: textColor),
+              style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800, color: textColor),
+            ),
+            Text(
+              caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9.2,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppTheme.darkMuted : AppTheme.muted,
+              ),
             ),
           ],
         ),
@@ -1725,6 +1811,7 @@ class _CircleActionButton extends StatelessWidget {
     required this.border,
     required this.iconColor,
     required this.onTap,
+    this.size = 44,
   });
 
   final IconData icon;
@@ -1733,6 +1820,7 @@ class _CircleActionButton extends StatelessWidget {
   final Color border;
   final Color iconColor;
   final VoidCallback onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -1742,14 +1830,14 @@ class _CircleActionButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(99),
         child: Container(
-          height: 44,
-          width: 44,
+          height: size,
+          width: size,
           decoration: BoxDecoration(
             color: bg,
             shape: BoxShape.circle,
             border: Border.all(color: border),
           ),
-          child: Icon(icon, size: 20, color: iconColor),
+          child: Icon(icon, size: size * 0.48, color: iconColor),
         ),
       ),
     );

@@ -225,26 +225,45 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           ),
                         ),
                         if (item.hasArModel)
-                          InkWell(
-                            onTap: () => context.push('/ar-view', extra: item),
-                            borderRadius: BorderRadius.circular(99),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(99),
-                                boxShadow: AppTheme.softShadow(false),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  const Icon(Icons.view_in_ar_rounded, color: AppTheme.saffron, size: 15),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    s.viewInAr,
-                                    style: const TextStyle(color: AppTheme.espresso, fontSize: 11.5, fontWeight: FontWeight.w800),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () => context.push('/ar-view', extra: item),
+                              borderRadius: BorderRadius.circular(99),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: <Color>[AppTheme.saffron, Color(0xFF8B2242)],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
                                   ),
-                                ],
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(color: AppTheme.amberWarm, width: 1.5),
+                                  boxShadow: <BoxShadow>[
+                                    BoxShadow(
+                                      color: AppTheme.saffron.withValues(alpha: 0.45),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    const Icon(Icons.view_in_ar_rounded, color: AppTheme.amberWarm, size: 17),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      s.viewInAr,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

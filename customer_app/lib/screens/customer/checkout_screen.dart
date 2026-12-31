@@ -60,15 +60,56 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _confirmAndSubmit() async {
     final cart = context.read<CartProvider>();
     final s = context.read<LocaleProvider>().strings;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(s.confirmOrder, style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Text(
-          '${cart.itemCount} items · ${cart.orderType.replaceAll('_', ' ')}'
-          '${cart.tableNumber != null ? ' (Table ${cart.tableNumber})' : ''}\n'
-          'Estimated ${AppFormatters.formatPkr(cart.total)}\n\n'
-          'We will confirm fresh availability and your final bill right away.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '${cart.itemCount} item${cart.itemCount == 1 ? '' : 's'} · ${cart.orderType.replaceAll('_', ' ').toUpperCase()}'
+              '${cart.tableNumber != null ? ' (Table ${cart.tableNumber})' : ''}',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkMuted : AppTheme.muted),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.saffron.withValues(alpha: 0.25) : AppTheme.sandSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppTheme.saffron.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text(
+                    'Estimated Total',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? AppTheme.darkText : AppTheme.espresso,
+                    ),
+                  ),
+                  Text(
+                    AppFormatters.formatPkr(cart.total),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? AppTheme.amberWarm : AppTheme.saffron,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'We will confirm fresh availability and your final bill right away.',
+              style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkMuted : AppTheme.muted),
+            ),
+          ],
         ),
         actions: <Widget>[
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
@@ -192,31 +233,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 children: <Widget>[
                   Text(s.orderType, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 8),
-                  SegmentedButton<String>(
-                    segments: <ButtonSegment<String>>[
-                      ButtonSegment<String>(
-                        value: 'dine_in',
-                        icon: const Icon(Icons.table_restaurant_rounded, size: 16),
-                        label: Text(s.dineIn),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      ButtonSegment<String>(
-                        value: 'takeaway',
-                        icon: const Icon(Icons.shopping_bag_outlined, size: 16),
-                        label: Text(s.takeaway),
-                      ),
-                      ButtonSegment<String>(
-                        value: 'delivery',
-                        icon: const Icon(Icons.delivery_dining_rounded, size: 16),
-                        label: Text(s.delivery),
-                      ),
-                    ],
-                    selected: <String>{cart.orderType},
-                    onSelectionChanged: (sel) {
-                      if (sel.isNotEmpty) {
-                        cart.setOrderType(sel.first);
-                        setState(() {});
-                      }
-                    },
+                      segments: <ButtonSegment<String>>[
+                        ButtonSegment<String>(
+                          value: 'dine_in',
+                          label: Text(s.dineIn, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                        ),
+                        ButtonSegment<String>(
+                          value: 'takeaway',
+                          label: Text(s.takeaway, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                        ),
+                        ButtonSegment<String>(
+                          value: 'delivery',
+                          label: Text(s.delivery, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
+                      selected: <String>{cart.orderType},
+                      onSelectionChanged: (sel) {
+                        if (sel.isNotEmpty) {
+                          cart.setOrderType(sel.first);
+                          setState(() {});
+                        }
+                      },
+                    ),
                   ),
                   if (cart.orderType == 'dine_in') ...<Widget>[
                     const SizedBox(height: 12),
@@ -268,13 +314,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 6,
                     children: <Widget>[
-                      Chip(label: Text(cart.orderType == 'dine_in' ? s.dineIn : cart.orderType == 'delivery' ? s.delivery : s.takeaway)),
-                      if (cart.tableNumber != null) Chip(label: Text('Table ${cart.tableNumber}')),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppTheme.sandSoft,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          cart.orderType == 'dine_in' ? s.dineIn : cart.orderType == 'delivery' ? s.delivery : s.takeaway,
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.saffron),
+                        ),
+                      ),
+                      if (cart.tableNumber != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: AppTheme.sandSoft,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            'Table ${cart.tableNumber}',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.espresso),
+                          ),
+                        ),
                       if (cart.appliedVoucher != null)
-                        Chip(
-                          label: Text(cart.appliedVoucher!.code),
-                          backgroundColor: AppTheme.herbSoft,
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: AppTheme.herbSoft,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            'Voucher: ${cart.appliedVoucher!.code}',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF002112)),
+                          ),
                         ),
                     ],
                   ),
@@ -290,45 +365,66 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   const Text('Payment Method', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                  const SizedBox(height: 6),
-                  RadioGroup<String>(
-                    groupValue: _payment == 'Cash_On_Pickup' ? 'cash' : _onlineMethod,
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() {
-                        if (v == 'cash') {
-                          _payment = 'Cash_On_Pickup';
-                        } else {
-                          _payment = 'Simulated_Paid';
-                          _onlineMethod = v;
-                        }
-                      });
-                    },
-                    child: const Column(
+                  const SizedBox(height: 10),
+                  _PaymentOptionTile(
+                    selected: _payment == 'Cash_On_Pickup',
+                    title: 'Cash on Pickup / Delivery',
+                    subtitle: 'Pay when you receive your order',
+                    badge: _BrandBadge(text: 'CASH', bg: AppTheme.herb, fg: Colors.white),
+                    onTap: () => setState(() => _payment = 'Cash_On_Pickup'),
+                  ),
+                  const SizedBox(height: 8),
+                  _PaymentOptionTile(
+                    selected: _payment == 'Simulated_Paid' && _onlineMethod == 'easypaisa',
+                    title: 'EasyPaisa',
+                    subtitle: 'Instant mobile wallet via Safepay',
+                    badge: _BrandBadge(text: 'ep', bg: const Color(0xFF00A859), fg: Colors.white),
+                    onTap: () => setState(() {
+                      _payment = 'Simulated_Paid';
+                      _onlineMethod = 'easypaisa';
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                  _PaymentOptionTile(
+                    selected: _payment == 'Simulated_Paid' && _onlineMethod == 'jazzcash',
+                    title: 'JazzCash',
+                    subtitle: 'Mobile wallet checkout via Safepay',
+                    badge: _BrandBadge(text: 'JC', bg: const Color(0xFFD91F26), fg: const Color(0xFFFFD100)),
+                    onTap: () => setState(() {
+                      _payment = 'Simulated_Paid';
+                      _onlineMethod = 'jazzcash';
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                  _PaymentOptionTile(
+                    selected: _payment == 'Simulated_Paid' && _onlineMethod == 'safepay',
+                    title: 'Safepay Checkout',
+                    subtitle: 'EasyPaisa, JazzCash & local cards',
+                    badge: _BrandBadge(text: 'SP', bg: const Color(0xFF0B2E59), fg: Colors.white),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        RadioListTile<String>(
-                          value: 'cash',
-                          title: Text('Cash on Pickup / Delivery', style: TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('Pay when you receive your order', style: TextStyle(fontSize: 11.5)),
-                          contentPadding: EdgeInsets.zero,
-                          activeColor: AppTheme.saffron,
-                        ),
-                        RadioListTile<String>(
-                          value: 'safepay',
-                          title: Text('Safepay Online (Sandbox)', style: TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('Pay securely via Safepay checkout (wallets & cards)', style: TextStyle(fontSize: 11.5)),
-                          contentPadding: EdgeInsets.zero,
-                          activeColor: AppTheme.saffron,
-                        ),
-                        RadioListTile<String>(
-                          value: 'card',
-                          title: Text('Credit / Debit Card (Sandbox)', style: TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('Visa / Mastercard · only last 4 digits sent', style: TextStyle(fontSize: 11.5)),
-                          contentPadding: EdgeInsets.zero,
-                          activeColor: AppTheme.saffron,
-                        ),
+                        _MiniTag(text: 'EP', color: const Color(0xFF00A859)),
+                        const SizedBox(width: 4),
+                        _MiniTag(text: 'JC', color: const Color(0xFFD91F26)),
                       ],
                     ),
+                    onTap: () => setState(() {
+                      _payment = 'Simulated_Paid';
+                      _onlineMethod = 'safepay';
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                  _PaymentOptionTile(
+                    selected: _payment == 'Simulated_Paid' && _onlineMethod == 'card',
+                    title: 'Credit / Debit Card',
+                    subtitle: 'Visa & Mastercard · masked last 4 only',
+                    badge: const _BrandBadge(text: 'CARD', bg: AppTheme.saffron, fg: Colors.white),
+                    trailing: const _VisaMastercardBadges(),
+                    onTap: () => setState(() {
+                      _payment = 'Simulated_Paid';
+                      _onlineMethod = 'card';
+                    }),
                   ),
                   if (_payment == 'Simulated_Paid' && _onlineMethod == 'card') ...<Widget>[
                     const SizedBox(height: 10),
@@ -486,6 +582,141 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PaymentOptionTile extends StatelessWidget {
+  const _PaymentOptionTile({
+    required this.selected,
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final bool selected;
+  final String title;
+  final String subtitle;
+  final Widget badge;
+  final Widget? trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected
+              ? (isDark ? AppTheme.saffron.withValues(alpha: 0.22) : AppTheme.sandSoft.withValues(alpha: 0.65))
+              : (isDark ? AppTheme.darkContainer : AppTheme.cream.withValues(alpha: 0.6)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? AppTheme.saffron : (isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            badge,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: isDark ? AppTheme.darkText : AppTheme.espresso)),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkMuted : AppTheme.muted)),
+                ],
+              ),
+            ),
+            if (trailing != null) ...<Widget>[const SizedBox(width: 6), trailing!],
+            const SizedBox(width: 6),
+            Icon(
+              selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+              size: 20,
+              color: selected ? AppTheme.saffron : (isDark ? AppTheme.darkMuted : AppTheme.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandBadge extends StatelessWidget {
+  const _BrandBadge({required this.text, required this.bg, required this.fg});
+
+  final String text;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 34,
+      width: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(9)),
+      child: Text(
+        text,
+        style: TextStyle(color: fg, fontSize: text.length > 2 ? 9.5 : 13, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+      ),
+    );
+  }
+}
+
+class _MiniTag extends StatelessWidget {
+  const _MiniTag({required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
+      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900)),
+    );
+  }
+}
+
+class _VisaMastercardBadges extends StatelessWidget {
+  const _VisaMastercardBadges();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          decoration: BoxDecoration(color: const Color(0xFF1A1F71), borderRadius: BorderRadius.circular(4)),
+          child: const Text('VISA', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic)),
+        ),
+        const SizedBox(width: 4),
+        SizedBox(
+          width: 24,
+          height: 15,
+          child: Stack(
+            children: const <Widget>[
+              Positioned(
+                left: 0,
+                child: CircleAvatar(radius: 7.5, backgroundColor: Color(0xFFEB001B)),
+              ),
+              Positioned(
+                right: 0,
+                child: CircleAvatar(radius: 7.5, backgroundColor: Color(0xFFF79E1B)),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

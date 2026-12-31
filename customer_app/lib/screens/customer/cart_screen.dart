@@ -184,16 +184,33 @@ class _CartScreenState extends State<CartScreen> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        SegmentedButton<String>(
-                          segments: <ButtonSegment<String>>[
-                            ButtonSegment<String>(value: 'dine_in', label: Text(s.dineIn)),
-                            ButtonSegment<String>(value: 'takeaway', label: Text(s.takeaway)),
-                            ButtonSegment<String>(value: 'delivery', label: Text(s.delivery)),
-                          ],
-                          selected: <String>{cart.orderType},
-                          onSelectionChanged: (sel) {
-                            if (sel.isNotEmpty) cart.setOrderType(sel.first);
-                          },
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<String>(
+                            showSelectedIcon: false,
+                            style: const ButtonStyle(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            segments: <ButtonSegment<String>>[
+                              ButtonSegment<String>(
+                                value: 'dine_in',
+                                label: Text(s.dineIn, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                              ),
+                              ButtonSegment<String>(
+                                value: 'takeaway',
+                                label: Text(s.takeaway, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                              ),
+                              ButtonSegment<String>(
+                                value: 'delivery',
+                                label: Text(s.delivery, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+                              ),
+                            ],
+                            selected: <String>{cart.orderType},
+                            onSelectionChanged: (sel) {
+                              if (sel.isNotEmpty) cart.setOrderType(sel.first);
+                            },
+                          ),
                         ),
                       ],
                     ),

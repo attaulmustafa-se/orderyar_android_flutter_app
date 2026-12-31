@@ -23,7 +23,7 @@ class PaymentConfigResponse(BaseModel):
 
 
 class PaymentCheckoutRequest(BaseModel):
-    method: Literal["safepay", "card", "cash"]
+    method: Literal["safepay", "easypaisa", "jazzcash", "card", "cash"]
     amount: float = Field(..., gt=0)
     currency: str = Field(default="PKR", max_length=10)
     card_last4: str | None = Field(default=None, min_length=4, max_length=4)
@@ -52,7 +52,7 @@ def get_payment_config() -> PaymentConfigResponse:
         gateway="safepay",
         mode=mode,
         safepay_configured=settings.safepay_enabled,
-        supported_methods=["cash", "safepay", "card"],
+        supported_methods=["cash", "easypaisa", "jazzcash", "safepay", "card"],
     )
 
 
@@ -120,7 +120,13 @@ def initiate_payment_checkout(
         except Exception:
             pass  # Fall through gracefully to demo reference only if Safepay init unavailable
 
-    prefix = "SFY" if payload.method == "safepay" else "CRD"
+    prefix_map = {
+        "safepay": ("SFY", "Safepay"),
+        "easypaisa": ("EP", "EasyPaisa"),
+        "jazzcash": ("JC", "JazzCash"),
+        "card": ("CRD", "Card"),
+    }
+    prefix, label = prefix_map.get(payload.method, ("PAY", "Online"))
     suffix = secrets.token_hex(4).upper()
     last4_note = f" (•••• {payload.card_last4})" if payload.card_last4 else ""
     return PaymentCheckoutResponse(
@@ -128,5 +134,5 @@ def initiate_payment_checkout(
         mode="demo",
         method=payload.method,
         reference=f"{prefix}-DEMO-{suffix}",
-        message=f"{'Safepay' if payload.method == 'safepay' else 'Card'}{last4_note} sandbox payment verified.",
+        message=f"{label}{last4_note} sandbox payment verified.",
     )

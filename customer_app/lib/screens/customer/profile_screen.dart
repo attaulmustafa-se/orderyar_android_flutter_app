@@ -414,7 +414,7 @@ class ProfileScreen extends StatelessWidget {
             children: <Widget>[
               Text('Orderyar Bistro', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ink)),
               const SizedBox(height: 2),
-              Text('Version 1.0.8 · Freshly Crafted', style: TextStyle(fontSize: 11.5, color: muted)),
+              Text('Version 1.0.9 · Freshly Crafted', style: TextStyle(fontSize: 11.5, color: muted)),
             ],
           ),
         ],
