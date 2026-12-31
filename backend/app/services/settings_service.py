@@ -22,12 +22,14 @@ from app.utils.constants import (
 
 
 def to_subscription_response(doc: dict[str, Any]) -> SubscriptionResponse:
+    tier = SubscriptionTier(doc["plan_tier"])
+    plan_meta = SUBSCRIPTION_PLANS[tier]
     return SubscriptionResponse(
         id=str(doc["_id"]),
         restaurant_key=doc["restaurant_key"],
         restaurant_name=doc["restaurant_name"],
-        plan_tier=SubscriptionTier(doc["plan_tier"]),
-        monthly_price_pkr=float(doc["monthly_price_pkr"]),
+        plan_tier=tier,
+        monthly_price_pkr=float(plan_meta["monthly_price_pkr"]),
         currency=doc.get("currency", DEFAULT_CURRENCY),
         status=SubscriptionStatus(doc["status"]),
         is_simulated=bool(doc.get("is_simulated", True)),

@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="Times New Roman, Georgia, serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="880" viewBox="0 0 1180 880" font-family="Times New Roman, Georgia, serif">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1A17"/>
     </marker>
-    <marker id="arrow-saffron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C84B28"/>
+    <marker id="arrow-burgundy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#681C32"/>
     </marker>
     <marker id="arrow-herb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#235D3F"/>
@@ -12,119 +12,155 @@
     <marker id="arrow-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#2A225C"/>
     </marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#A6771B"/>
+    </marker>
     <marker id="open-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
       <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#5A524A" stroke-width="1.6"/>
     </marker>
   </defs>
-  <rect x="0" y="0" width="1120" height="790" fill="#FFFFFF"/>
-  <rect x="16" y="16" width="1088" height="758" rx="8" fill="none" stroke="#1F1A17" stroke-width="1.4"/>
-  <text x="560.0" y="54" text-anchor="middle" font-size="22" font-weight="bold" fill="#2A225C">UML Use Case Diagram 1 — Customer Mobile Application</text>
-  <text x="560.0" y="76" text-anchor="middle" font-size="12.5" font-style="italic" fill="#5A524A">Orderyar  |  CSE325 — Software Construction &amp; Development  |  Atta Ul Mustafa (SP24-BSE-007)</text>
-  <line x1="48" y1="90" x2="1072" y2="90" stroke="#CFC7BB" stroke-width="1"/>
-  <rect x="210" y="114" width="700" height="616" rx="10" fill="#F8F6F2" stroke="#2A225C" stroke-width="2"/>
-  <text x="560" y="138" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#2A225C">Orderyar Customer Mobile App (Flutter + FastAPI)</text>
+  <rect x="0" y="0" width="1180" height="880" fill="#FFFFFF"/>
+  <rect x="14" y="14" width="1152" height="852" rx="8" fill="none" stroke="#1F1A17" stroke-width="1.4"/>
+  <text x="590.0" y="50" text-anchor="middle" font-size="22" font-weight="bold" fill="#2A225C">UML Use Case Diagram 1 — Customer Mobile Application</text>
+  <text x="590.0" y="72" text-anchor="middle" font-size="12" font-style="italic" fill="#5A524A">Orderyar v1.0.9 (Stitch Bistro Edition)  |  CSE325  |  Atta Ul Mustafa (SP24-BSE-007)</text>
+  <line x1="44" y1="86" x2="1136" y2="86" stroke="#CFC7BB" stroke-width="1"/>
+  <rect x="200" y="106" width="770" height="712" rx="10" fill="#F8F6F2" stroke="#681C32" stroke-width="2"/>
+  <text x="585" y="130" text-anchor="middle" font-size="13" font-weight="bold" fill="#681C32">Orderyar Customer Mobile App (Flutter + Railway FastAPI + MongoDB Atlas)</text>
   <g>
-    <circle cx="105" cy="366" r="13" fill="#FFFFFF" stroke="#1F1A17" stroke-width="2.2"/>
-    <line x1="105" y1="379" x2="105" y2="407" stroke="#1F1A17" stroke-width="2.2"/>
-    <line x1="87" y1="389" x2="123" y2="389" stroke="#1F1A17" stroke-width="2.2"/>
-    <line x1="105" y1="407" x2="91" y2="427" stroke="#1F1A17" stroke-width="2.2"/>
-    <line x1="105" y1="407" x2="119" y2="427" stroke="#1F1A17" stroke-width="2.2"/>
-    <text x="105" y="442" text-anchor="middle" font-size="12" font-weight="bold" fill="#1F1A17">Customer</text>
+    <circle cx="96" cy="406" r="12.5" fill="#FFFFFF" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="96" y1="418.5" x2="96" y2="446" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="79" y1="429" x2="113" y2="429" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="96" y1="446" x2="83" y2="466" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="96" y1="446" x2="109" y2="466" stroke="#681C32" stroke-width="2.1"/>
+    <text x="96" y="482.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#681C32">Customer</text>
   </g>
   <g>
-    <circle cx="1015" cy="236" r="13" fill="#FFFFFF" stroke="#5A524A" stroke-width="2.2"/>
-    <line x1="1015" y1="249" x2="1015" y2="277" stroke="#5A524A" stroke-width="2.2"/>
-    <line x1="997" y1="259" x2="1033" y2="259" stroke="#5A524A" stroke-width="2.2"/>
-    <line x1="1015" y1="277" x2="1001" y2="297" stroke="#5A524A" stroke-width="2.2"/>
-    <line x1="1015" y1="277" x2="1029" y2="297" stroke="#5A524A" stroke-width="2.2"/>
-    <text x="1015" y="312" text-anchor="middle" font-size="12" font-weight="bold" fill="#5A524A">Device Camera</text><text x="1015" y="326" text-anchor="middle" font-size="12" font-weight="bold" fill="#5A524A">&amp; Microphone</text>
+    <circle cx="1078" cy="211" r="12.5" fill="#FFFFFF" stroke="#5A524A" stroke-width="2.1"/>
+    <line x1="1078" y1="223.5" x2="1078" y2="251" stroke="#5A524A" stroke-width="2.1"/>
+    <line x1="1061" y1="234" x2="1095" y2="234" stroke="#5A524A" stroke-width="2.1"/>
+    <line x1="1078" y1="251" x2="1065" y2="271" stroke="#5A524A" stroke-width="2.1"/>
+    <line x1="1078" y1="251" x2="1091" y2="271" stroke="#5A524A" stroke-width="2.1"/>
+    <text x="1078" y="287.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#5A524A">Device Camera</text><text x="1078" y="300.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#5A524A">&amp; Microphone</text>
   </g>
   <g>
-    <circle cx="1015" cy="506" r="13" fill="#FFFFFF" stroke="#C84B28" stroke-width="2.2"/>
-    <line x1="1015" y1="519" x2="1015" y2="547" stroke="#C84B28" stroke-width="2.2"/>
-    <line x1="997" y1="529" x2="1033" y2="529" stroke="#C84B28" stroke-width="2.2"/>
-    <line x1="1015" y1="547" x2="1001" y2="567" stroke="#C84B28" stroke-width="2.2"/>
-    <line x1="1015" y1="547" x2="1029" y2="567" stroke="#C84B28" stroke-width="2.2"/>
-    <text x="1015" y="582" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">Gemini AI</text><text x="1015" y="596" text-anchor="middle" font-size="12" font-weight="bold" fill="#C84B28">Backend Service</text>
+    <circle cx="1078" cy="421" r="12.5" fill="#FFFFFF" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1078" y1="433.5" x2="1078" y2="461" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1061" y1="444" x2="1095" y2="444" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1078" y1="461" x2="1065" y2="481" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1078" y1="461" x2="1091" y2="481" stroke="#A6771B" stroke-width="2.1"/>
+    <text x="1078" y="497.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#A6771B">Payment Gateway</text><text x="1078" y="510.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#A6771B">(Safepay / Wallets)</text>
   </g>
   <g>
-    <ellipse cx="385" cy="190" rx="128" ry="28" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="385" y="194" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Register / Login (JWT)</text>
+    <circle cx="1078" cy="636" r="12.5" fill="#FFFFFF" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="1078" y1="648.5" x2="1078" y2="676" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="1061" y1="659" x2="1095" y2="659" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="1078" y1="676" x2="1065" y2="696" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="1078" y1="676" x2="1091" y2="696" stroke="#2A225C" stroke-width="2.1"/>
+    <text x="1078" y="712.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#2A225C">Gemini AI &amp;</text><text x="1078" y="725.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#2A225C">Cloudinary CDN</text>
   </g>
   <g>
-    <ellipse cx="385" cy="255" rx="134" ry="28" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="385" y="252" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Switch Language</text><text x="385" y="266" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(EN / Urdu RTL / Roman)</text>
+    <ellipse cx="382" cy="175" rx="134" ry="24" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="172.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Register / Login / Edit Profile</text><text x="382" y="185.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Persistent 7-Day JWT)</text>
   </g>
   <g>
-    <ellipse cx="385" cy="325" rx="130" ry="28" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="385" y="329" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Browse &amp; Search Menu</text>
+    <ellipse cx="382" cy="236" rx="138" ry="24" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="233.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Switch Theme &amp; Language</text><text x="382" y="246.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Dark/Light · EN / UR RTL / Roman)</text>
   </g>
   <g>
-    <ellipse cx="385" cy="395" rx="128" ry="28" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="385" y="399" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Scan Restaurant / Table QR</text>
+    <ellipse cx="382" cy="298" rx="138" ry="25" fill="#F9EDF0" stroke="#681C32" stroke-width="1.6"/>
+    <text x="382" y="295.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Browse Home, Banners &amp; Deals</text><text x="382" y="308.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Sales · Category Photos · Filters)</text>
   </g>
   <g>
-    <ellipse cx="385" cy="465" rx="132" ry="28" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="385" y="469" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Manage Cart &amp; Item Notes</text>
+    <ellipse cx="382" cy="360" rx="136" ry="24" fill="#F9EDF0" stroke="#681C32" stroke-width="1.6"/>
+    <text x="382" y="357.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Customize Dish Options</text><text x="382" y="370.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Spice Level · Paid Add-Ons · Note)</text>
   </g>
   <g>
-    <ellipse cx="385" cy="535" rx="128" ry="28" fill="#FCECE7" stroke="#C84B28" stroke-width="1.7"/>
-    <text x="385" y="539" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Checkout &amp; Place Order</text>
+    <ellipse cx="382" cy="422" rx="132" ry="24" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="425.8" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Scan Restaurant / Table QR</text>
   </g>
   <g>
-    <ellipse cx="385" cy="605" rx="128" ry="28" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="385" y="609" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Track Live Order Status</text>
+    <ellipse cx="382" cy="484" rx="138" ry="25" fill="#F9EDF0" stroke="#681C32" stroke-width="1.6"/>
+    <text x="382" y="481.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">5-Point Order Pathway</text><text x="382" y="494.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Cart → Billing → Address → Track)</text>
   </g>
   <g>
-    <ellipse cx="385" cy="675" rx="132" ry="28" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="385" y="679" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Request Order Cancellation</text>
+    <ellipse cx="382" cy="546" rx="134" ry="24" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="543.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">View Order History &amp; Receipt</text><text x="382" y="556.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(With Dish Photos &amp; Taxes)</text>
   </g>
   <g>
-    <ellipse cx="725" cy="255" rx="126" ry="28" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.7"/>
-    <text x="725" y="252" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">View Dish in 3D / AR</text><text x="725" y="266" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Optional Model)</text>
+    <ellipse cx="382" cy="608" rx="134" ry="24" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="611.8" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Request Order Cancellation</text>
   </g>
   <g>
-    <ellipse cx="725" cy="360" rx="128" ry="28" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.7"/>
-    <text x="725" y="357" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Confirm Table Number</text><text x="725" y="371" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Dine-In)</text>
+    <ellipse cx="382" cy="670" rx="136" ry="24" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="382" y="667.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Rate Food &amp; AI Responses</text><text x="382" y="680.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Stars, Comments, Like/Dislike)</text>
   </g>
   <g>
-    <ellipse cx="725" cy="465" rx="126" ry="28" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="725" y="462" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Apply / Remove Voucher</text><text x="725" y="476" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Backend Verified)</text>
+    <ellipse cx="382" cy="742" rx="138" ry="26" fill="#F9EDF0" stroke="#681C32" stroke-width="1.6"/>
+    <text x="382" y="739.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">AI Host Chat &amp; Voice Ordering</text><text x="382" y="752.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Mascot · Auto-Match Language)</text>
   </g>
   <g>
-    <ellipse cx="725" cy="565" rx="134" ry="30" fill="#FCECE7" stroke="#C84B28" stroke-width="1.7"/>
-    <text x="725" y="562" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">AI Chat &amp; Voice Ordering</text><text x="725" y="576" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Editable Transcript)</text>
+    <ellipse cx="778" cy="236" rx="132" ry="26" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.6"/>
+    <text x="778" y="233.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">View Dish in 3D / AR</text><text x="778" y="246.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Loopback-Safe WebView)</text>
   </g>
   <g>
-    <ellipse cx="725" cy="660" rx="134" ry="28" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.7"/>
-    <text x="725" y="657" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Confirm Prepared Draft</text><text x="725" y="671" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Explicit Gate)</text>
+    <ellipse cx="778" cy="306" rx="132" ry="25" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="778" y="303.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Tap Hero Banner → Dish</text><text x="778" y="316.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">or 1-Tap Add Combo Deal</text>
   </g>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="190.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="255.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="325.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="395.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="465.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="535.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="605.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <line x1="127.0" y1="390.0" x2="256.0" y2="675.0" stroke="#1F1A17" stroke-width="1.4"/>
-  <polyline points="127,406 185,716 555,716 595,575" fill="none" stroke="#C84B28" stroke-width="1.3"/>
-  <line x1="853.0" y1="395.0" x2="995.0" y2="260.0" stroke="#5A524A" stroke-width="1.4"/>
-  <line x1="859.0" y1="555.0" x2="995.0" y2="275.0" stroke="#5A524A" stroke-width="1.4"/>
-  <line x1="859.0" y1="570.0" x2="995.0" y2="520.0" stroke="#C84B28" stroke-width="1.4"/>
-  <line x1="605.0" y1="270.0" x2="505.0" y2="315.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="522.0" y="283.5" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="555.0" y="295.5" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
-  <line x1="513.0" y1="390.0" x2="598.0" y2="366.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="522.5" y="369.0" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="555.5" y="381.0" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
-  <line x1="517.0" y1="465.0" x2="599.0" y2="465.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="525.0" y="456.0" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="558.0" y="468.0" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
-  <line x1="513.0" y1="530.0" x2="605.0" y2="478.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="526.0" y="495.0" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="559.0" y="507.0" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
-  <line x1="725.0" y1="595.0" x2="725.0" y2="632.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="692.0" y="604.5" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="725.0" y="616.5" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
-  <text x="560.0" y="760" text-anchor="middle" font-size="10.5" fill="#5A524A">Figure UC-1: Customer Mobile Application Use Cases  |  Solid lines = associations; dashed arrows = UML «include» / «extend» relationships.</text>
+  <g>
+    <ellipse cx="778" cy="386" rx="130" ry="24" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.6"/>
+    <text x="778" y="383.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Confirm Table Number</text><text x="778" y="396.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Dine-In Fulfillment)</text>
+  </g>
+  <g>
+    <ellipse cx="778" cy="466" rx="132" ry="25" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="778" y="463.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Pay Online / Cash Checkout</text><text x="778" y="476.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(EasyPaisa · JazzCash · Visa/MC)</text>
+  </g>
+  <g>
+    <ellipse cx="778" cy="546" rx="132" ry="24" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="778" y="543.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Apply / Remove Voucher</text><text x="778" y="556.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Authoritative DB Discount)</text>
+  </g>
+  <g>
+    <ellipse cx="778" cy="636" rx="134" ry="25" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.6"/>
+    <text x="778" y="633.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Add Draft Items to Cart</text><text x="778" y="646.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">or Confirm Prepared Draft</text>
+  </g>
+  <g>
+    <ellipse cx="778" cy="742" rx="136" ry="26" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="778" y="739.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Submit Feedback to Admin</text><text x="778" y="752.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Feeds AI Report Issues Audit)</text>
+  </g>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="175.0" stroke="#1F1A17" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="236.0" stroke="#1F1A17" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="298.0" stroke="#681C32" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="360.0" stroke="#1F1A17" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="422.0" stroke="#1F1A17" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="484.0" stroke="#681C32" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="546.0" stroke="#1F1A17" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="608.0" stroke="#1F1A17" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="670.0" stroke="#1F1A17" stroke-width="1.25"/>
+  <line x1="118.0" y1="432.0" x2="245.0" y2="742.0" stroke="#681C32" stroke-width="1.25"/>
+  <line x1="910.0" y1="236.0" x2="1058.0" y2="220.0" stroke="#5A524A" stroke-width="1.3"/>
+  <polyline points="514,412 586,356 928,356 1058,236" fill="none" stroke="#5A524A" stroke-width="1.05" stroke-dasharray="4,3"/>
+  <line x1="910.0" y1="466.0" x2="1058.0" y2="435.0" stroke="#A6771B" stroke-width="1.3"/>
+  <line x1="520.0" y1="750.0" x2="1058.0" y2="660.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="910.0" y1="250.0" x2="1058.0" y2="635.0" stroke="#2A225C" stroke-width="0.9"/>
+  <line x1="646.0" y1="246.0" x2="514.0" y2="286.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="549.0" y="258.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="580.0" y="269.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
+  <line x1="646.0" y1="304.0" x2="520.0" y2="300.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="552.0" y="294.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="583.0" y="305.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
+  <line x1="514.0" y1="414.0" x2="648.0" y2="392.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="550.0" y="395.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="581.0" y="406.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <line x1="520.0" y1="482.0" x2="646.0" y2="470.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="552.0" y="468.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="583.0" y="479.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <line x1="520.0" y1="496.0" x2="646.0" y2="540.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="552.0" y="510.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="583.0" y="521.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
+  <line x1="520.0" y1="730.0" x2="650.0" y2="648.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="554.0" y="681.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="585.0" y="692.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <line x1="518.0" y1="678.0" x2="644.0" y2="732.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="550.0" y="697.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="581.0" y="708.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <text x="590.0" y="854" text-anchor="middle" font-size="10.2" fill="#5A524A">Figure UC-1: Updated Customer Mobile App Use Cases (v1.0.9)  |  Solid lines = actor associations; dashed arrows = UML «include» / «extend».</text>
 </svg>

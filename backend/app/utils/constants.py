@@ -118,7 +118,7 @@ class SubscriptionStatus(str, Enum):
 
 SUBSCRIPTION_PLANS: dict[SubscriptionTier, dict[str, object]] = {
     SubscriptionTier.BASIC: {
-        "monthly_price_pkr": 1499.0,
+        "monthly_price_pkr": 5996.0,
         "features": {
             "digital_menu": True,
             "order_management": True,
@@ -132,7 +132,7 @@ SUBSCRIPTION_PLANS: dict[SubscriptionTier, dict[str, object]] = {
         },
     },
     SubscriptionTier.STANDARD: {
-        "monthly_price_pkr": 2999.0,
+        "monthly_price_pkr": 11996.0,
         "features": {
             "digital_menu": True,
             "order_management": True,
@@ -146,7 +146,7 @@ SUBSCRIPTION_PLANS: dict[SubscriptionTier, dict[str, object]] = {
         },
     },
     SubscriptionTier.PREMIUM: {
-        "monthly_price_pkr": 5999.0,
+        "monthly_price_pkr": 23996.0,
         "features": {
             "digital_menu": True,
             "order_management": True,

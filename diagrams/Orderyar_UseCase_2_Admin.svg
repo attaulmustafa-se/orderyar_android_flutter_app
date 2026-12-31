@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="Times New Roman, Georgia, serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="900" viewBox="0 0 1180 900" font-family="Times New Roman, Georgia, serif">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1A17"/>
     </marker>
-    <marker id="arrow-saffron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C84B28"/>
+    <marker id="arrow-burgundy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#681C32"/>
     </marker>
     <marker id="arrow-herb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#235D3F"/>
@@ -12,116 +12,163 @@
     <marker id="arrow-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#2A225C"/>
     </marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#A6771B"/>
+    </marker>
     <marker id="open-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
       <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#5A524A" stroke-width="1.6"/>
     </marker>
   </defs>
-  <rect x="0" y="0" width="1120" height="790" fill="#FFFFFF"/>
-  <rect x="16" y="16" width="1088" height="758" rx="8" fill="none" stroke="#1F1A17" stroke-width="1.4"/>
-  <text x="560.0" y="54" text-anchor="middle" font-size="22" font-weight="bold" fill="#2A225C">UML Use Case Diagram 2 — Restaurant Admin Web Dashboard</text>
-  <text x="560.0" y="76" text-anchor="middle" font-size="12.5" font-style="italic" fill="#5A524A">Orderyar  |  CSE325 — Software Construction &amp; Development  |  Atta Ul Mustafa (SP24-BSE-007)</text>
-  <line x1="48" y1="90" x2="1072" y2="90" stroke="#CFC7BB" stroke-width="1"/>
-  <rect x="210" y="114" width="700" height="616" rx="10" fill="#F8F6F2" stroke="#2A225C" stroke-width="2"/>
-  <text x="560" y="138" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#2A225C">Orderyar Admin Web Dashboard (React + FastAPI RBAC)</text>
+  <rect x="0" y="0" width="1180" height="900" fill="#FFFFFF"/>
+  <rect x="14" y="14" width="1152" height="872" rx="8" fill="none" stroke="#1F1A17" stroke-width="1.4"/>
+  <text x="590.0" y="50" text-anchor="middle" font-size="22" font-weight="bold" fill="#2A225C">UML Use Case Diagram 2 — Restaurant Admin Web Dashboard</text>
+  <text x="590.0" y="72" text-anchor="middle" font-size="12" font-style="italic" fill="#5A524A">Orderyar Admin Web (17 React Pages)  |  CSE325  |  Atta Ul Mustafa (SP24-BSE-007)</text>
+  <line x1="44" y1="86" x2="1136" y2="86" stroke="#CFC7BB" stroke-width="1"/>
+  <rect x="200" y="106" width="770" height="732" rx="10" fill="#F8F6F2" stroke="#2A225C" stroke-width="2"/>
+  <text x="585" y="130" text-anchor="middle" font-size="13" font-weight="bold" fill="#2A225C">Orderyar Admin Web Dashboard (React 19 + Railway FastAPI RBAC)</text>
   <g>
-    <circle cx="105" cy="376" r="13" fill="#FFFFFF" stroke="#2A225C" stroke-width="2.2"/>
-    <line x1="105" y1="389" x2="105" y2="417" stroke="#2A225C" stroke-width="2.2"/>
-    <line x1="87" y1="399" x2="123" y2="399" stroke="#2A225C" stroke-width="2.2"/>
-    <line x1="105" y1="417" x2="91" y2="437" stroke="#2A225C" stroke-width="2.2"/>
-    <line x1="105" y1="417" x2="119" y2="437" stroke="#2A225C" stroke-width="2.2"/>
-    <text x="105" y="452" text-anchor="middle" font-size="12" font-weight="bold" fill="#2A225C">Restaurant</text><text x="105" y="466" text-anchor="middle" font-size="12" font-weight="bold" fill="#2A225C">Administrator</text>
+    <circle cx="96" cy="431" r="12.5" fill="#FFFFFF" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="96" y1="443.5" x2="96" y2="471" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="79" y1="454" x2="113" y2="454" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="96" y1="471" x2="83" y2="491" stroke="#2A225C" stroke-width="2.1"/>
+    <line x1="96" y1="471" x2="109" y2="491" stroke="#2A225C" stroke-width="2.1"/>
+    <text x="96" y="507.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#2A225C">Restaurant</text><text x="96" y="520.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#2A225C">Administrator</text>
   </g>
   <g>
-    <circle cx="1015" cy="376" r="13" fill="#FFFFFF" stroke="#235D3F" stroke-width="2.2"/>
-    <line x1="1015" y1="389" x2="1015" y2="417" stroke="#235D3F" stroke-width="2.2"/>
-    <line x1="997" y1="399" x2="1033" y2="399" stroke="#235D3F" stroke-width="2.2"/>
-    <line x1="1015" y1="417" x2="1001" y2="437" stroke="#235D3F" stroke-width="2.2"/>
-    <line x1="1015" y1="417" x2="1029" y2="437" stroke="#235D3F" stroke-width="2.2"/>
-    <text x="1015" y="452" text-anchor="middle" font-size="12" font-weight="bold" fill="#235D3F">MongoDB +</text><text x="1015" y="466" text-anchor="middle" font-size="12" font-weight="bold" fill="#235D3F">Local Storage</text>
+    <circle cx="1078" cy="246" r="12.5" fill="#FFFFFF" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="1078" y1="258.5" x2="1078" y2="286" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="1061" y1="269" x2="1095" y2="269" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="1078" y1="286" x2="1065" y2="306" stroke="#681C32" stroke-width="2.1"/>
+    <line x1="1078" y1="286" x2="1091" y2="306" stroke="#681C32" stroke-width="2.1"/>
+    <text x="1078" y="322.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#681C32">Cloudinary CDN</text><text x="1078" y="335.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#681C32">(Images &amp; .glb)</text>
   </g>
   <g>
-    <ellipse cx="390" cy="190" rx="130" ry="27" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="390" y="194" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Admin Login (JWT RBAC)</text>
+    <circle cx="1078" cy="476" r="12.5" fill="#FFFFFF" stroke="#235D3F" stroke-width="2.1"/>
+    <line x1="1078" y1="488.5" x2="1078" y2="516" stroke="#235D3F" stroke-width="2.1"/>
+    <line x1="1061" y1="499" x2="1095" y2="499" stroke="#235D3F" stroke-width="2.1"/>
+    <line x1="1078" y1="516" x2="1065" y2="536" stroke="#235D3F" stroke-width="2.1"/>
+    <line x1="1078" y1="516" x2="1091" y2="536" stroke="#235D3F" stroke-width="2.1"/>
+    <text x="1078" y="552.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#235D3F">MongoDB Atlas</text><text x="1078" y="565.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#235D3F">(18 Collections)</text>
   </g>
   <g>
-    <ellipse cx="390" cy="255" rx="130" ry="27" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="390" y="259" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">View Dashboard KPIs</text>
+    <circle cx="1078" cy="691" r="12.5" fill="#FFFFFF" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1078" y1="703.5" x2="1078" y2="731" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1061" y1="714" x2="1095" y2="714" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1078" y1="731" x2="1065" y2="751" stroke="#A6771B" stroke-width="2.1"/>
+    <line x1="1078" y1="731" x2="1091" y2="751" stroke="#A6771B" stroke-width="2.1"/>
+    <text x="1078" y="767.0" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#A6771B">Gemini AI</text><text x="1078" y="780.5" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#A6771B">Report Analyst</text>
   </g>
   <g>
-    <ellipse cx="390" cy="325" rx="132" ry="27" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="390" y="329" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Manage Menu &amp; Categories</text>
+    <ellipse cx="382" cy="175" rx="134" ry="24" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="172.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Admin Login &amp; Change Password</text><text x="382" y="185.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(JWT RBAC · 20s Polling)</text>
   </g>
   <g>
-    <ellipse cx="390" cy="395" rx="132" ry="27" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="390" y="399" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Manage Inventory Stock</text>
+    <ellipse cx="382" cy="236" rx="132" ry="23" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="239.8" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">View KPIs &amp; Kitchen Chime</text>
   </g>
   <g>
-    <ellipse cx="390" cy="465" rx="134" ry="27" fill="#FCECE7" stroke="#C84B28" stroke-width="1.7"/>
-    <text x="390" y="469" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Process Incoming Orders</text>
+    <ellipse cx="382" cy="297" rx="136" ry="24" fill="#F9EDF0" stroke="#681C32" stroke-width="1.6"/>
+    <text x="382" y="294.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Manage Menu, Categories</text><text x="382" y="307.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">&amp; Bulk Sale Percentage (%)</text>
   </g>
   <g>
-    <ellipse cx="390" cy="535" rx="138" ry="28" fill="#FCECE7" stroke="#C84B28" stroke-width="1.7"/>
-    <text x="390" y="532" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Review Cancellation</text><text x="390" y="546" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Requests</text>
+    <ellipse cx="382" cy="358" rx="136" ry="24" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="382" y="355.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Manage Hero Banners &amp; Deals</text><text x="382" y="368.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Target Dish · Combo Pricing)</text>
   </g>
   <g>
-    <ellipse cx="390" cy="605" rx="130" ry="27" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="390" y="609" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Manage Vouchers &amp; Limits</text>
+    <ellipse cx="382" cy="419" rx="134" ry="24" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="416.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Manage Inventory Stock</text><text x="382" y="429.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Quick +/- · Low-Stock Alert)</text>
   </g>
   <g>
-    <ellipse cx="390" cy="675" rx="130" ry="27" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="390" y="679" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Manage QR Codes</text>
+    <ellipse cx="382" cy="480" rx="136" ry="24" fill="#F9EDF0" stroke="#681C32" stroke-width="1.6"/>
+    <text x="382" y="477.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Process Orders, KOT, Receipt</text><text x="382" y="490.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">&amp; Export CSV</text>
   </g>
   <g>
-    <ellipse cx="730" cy="225" rx="128" ry="28" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="730" y="222" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">View Sales Reports</text><text x="730" y="236" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Daily / Weekly / Monthly)</text>
+    <ellipse cx="382" cy="541" rx="136" ry="24" fill="#F9EDF0" stroke="#681C32" stroke-width="1.6"/>
+    <text x="382" y="538.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Approve / Reject Cancellations</text><text x="382" y="551.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Atomic Stock Restore)</text>
   </g>
   <g>
-    <ellipse cx="730" cy="310" rx="130" ry="28" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.7"/>
-    <text x="730" y="307" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Upload Dish Photo</text><text x="730" y="321" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(JPG / PNG / WebP)</text>
+    <ellipse cx="382" cy="602" rx="132" ry="23" fill="#FFFFFF" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="605.8" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Manage Vouchers &amp; Table QR</text>
   </g>
   <g>
-    <ellipse cx="730" cy="385" rx="132" ry="28" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.7"/>
-    <text x="730" y="382" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Upload Optional 3D Model</text><text x="730" y="396" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(.glb / .gltf for AR)</text>
+    <ellipse cx="382" cy="663" rx="134" ry="24" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="382" y="660.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Review Food &amp; AI Feedback</text><text x="382" y="673.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Ratings &amp; Issue Trends)</text>
   </g>
   <g>
-    <ellipse cx="730" cy="470" rx="134" ry="28" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="730" y="467" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Advance Order Status</text><text x="730" y="481" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Pending→Completed)</text>
+    <ellipse cx="382" cy="724" rx="134" ry="24" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="721.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Inspect Timestamped</text><text x="382" y="734.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Activity / Audit Log</text>
   </g>
   <g>
-    <ellipse cx="730" cy="555" rx="136" ry="28" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.7"/>
-    <text x="730" y="552" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Restore Stock Exactly Once</text><text x="730" y="566" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">(Atomic Guard)</text>
+    <ellipse cx="382" cy="785" rx="136" ry="24" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="382" y="782.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Manage SaaS Plan &amp; Settings</text><text x="382" y="795.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Basic / Standard / Premium)</text>
   </g>
   <g>
-    <ellipse cx="730" cy="645" rx="130" ry="28" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.7"/>
-    <text x="730" y="642" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Manage Simulated</text><text x="730" y="656" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1F1A17">Subscription Plan</text>
+    <ellipse cx="782" cy="212" rx="134" ry="25" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.6"/>
+    <text x="782" y="209.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Upload Dish / Category /</text><text x="782" y="222.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Banner Images (JPG/PNG/WebP)</text>
   </g>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="190.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="255.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="325.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="395.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="465.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="535.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="605.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="127.0" y1="400.0" x2="255.0" y2="675.0" stroke="#2A225C" stroke-width="1.4"/>
-  <line x1="518.0" y1="255.0" x2="602.0" y2="225.0" stroke="#2A225C" stroke-width="1.0"/>
-  <line x1="522.0" y1="320.0" x2="600.0" y2="310.0" stroke="#235D3F" stroke-width="1.0"/>
-  <line x1="862.0" y1="225.0" x2="995.0" y2="395.0" stroke="#235D3F" stroke-width="1.0"/>
-  <line x1="862.0" y1="310.0" x2="995.0" y2="395.0" stroke="#235D3F" stroke-width="1.0"/>
-  <line x1="862.0" y1="385.0" x2="995.0" y2="395.0" stroke="#235D3F" stroke-width="1.0"/>
-  <line x1="862.0" y1="470.0" x2="995.0" y2="395.0" stroke="#235D3F" stroke-width="1.0"/>
-  <line x1="862.0" y1="555.0" x2="995.0" y2="395.0" stroke="#235D3F" stroke-width="1.0"/>
-  <line x1="862.0" y1="645.0" x2="995.0" y2="395.0" stroke="#235D3F" stroke-width="1.0"/>
-  <line x1="602.0" y1="315.0" x2="520.0" y2="325.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="528.0" y="311.0" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="561.0" y="323.0" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
-  <line x1="600.0" y1="380.0" x2="518.0" y2="335.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="526.0" y="348.5" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="559.0" y="360.5" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
-  <line x1="524.0" y1="465.0" x2="596.0" y2="470.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="527.0" y="458.5" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="560.0" y="470.5" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
-  <line x1="528.0" y1="538.0" x2="595.0" y2="553.0" stroke="#5A524A" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
-  <rect x="528.5" y="536.5" width="66" height="16" rx="3" fill="#FFFFFF"/>
-  <text x="561.5" y="548.5" text-anchor="middle" font-size="9.5" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
-  <text x="560.0" y="760" text-anchor="middle" font-size="10.5" fill="#5A524A">Figure UC-2: Restaurant Administrator Web Dashboard Use Cases  |  All mutating endpoints enforce admin role authorization via JWT.</text>
+  <g>
+    <ellipse cx="782" cy="286" rx="134" ry="25" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.6"/>
+    <text x="782" y="283.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Upload 3D .glb/.gltf Models</text><text x="782" y="296.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Magic-Byte Validated)</text>
+  </g>
+  <g>
+    <ellipse cx="782" cy="360" rx="134" ry="25" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="782" y="357.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Configure Spice Toggle &amp;</text><text x="782" y="370.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Paid Add-On Groups (CRUD)</text>
+  </g>
+  <g>
+    <ellipse cx="782" cy="480" rx="132" ry="25" fill="#F2F1F8" stroke="#2A225C" stroke-width="1.6"/>
+    <text x="782" y="477.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Advance Order Status</text><text x="782" y="490.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Pending → Ready → Done)</text>
+  </g>
+  <g>
+    <ellipse cx="782" cy="556" rx="134" ry="25" fill="#E9F5EE" stroke="#235D3F" stroke-width="1.6"/>
+    <text x="782" y="553.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Restore Stock Exactly Once</text><text x="782" y="566.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Partial Unique Guard)</text>
+  </g>
+  <g>
+    <ellipse cx="782" cy="660" rx="136" ry="26" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="782" y="657.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Generate 3-Page AI PDF Report</text><text x="782" y="670.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(W/BiM/M/Y + Issue Audits)</text>
+  </g>
+  <g>
+    <ellipse cx="782" cy="748" rx="136" ry="26" fill="#FCF5E5" stroke="#A6771B" stroke-width="1.6"/>
+    <text x="782" y="745.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">Chat with AI Report Analyst</text><text x="782" y="758.3" text-anchor="middle" font-size="10.7" font-weight="bold" fill="#1F1A17">(Uses Data + Report History)</text>
+  </g>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="175.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="236.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="297.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="358.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="419.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="480.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="541.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="602.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="663.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="724.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="118.0" y1="455.0" x2="246.0" y2="785.0" stroke="#2A225C" stroke-width="1.2"/>
+  <line x1="916.0" y1="212.0" x2="1058.0" y2="250.0" stroke="#681C32" stroke-width="1.3"/>
+  <line x1="916.0" y1="286.0" x2="1058.0" y2="270.0" stroke="#681C32" stroke-width="1.3"/>
+  <line x1="916.0" y1="360.0" x2="1058.0" y2="495.0" stroke="#235D3F" stroke-width="1.0"/>
+  <line x1="916.0" y1="480.0" x2="1058.0" y2="495.0" stroke="#235D3F" stroke-width="1.0"/>
+  <line x1="916.0" y1="556.0" x2="1058.0" y2="495.0" stroke="#235D3F" stroke-width="1.0"/>
+  <line x1="916.0" y1="660.0" x2="1058.0" y2="495.0" stroke="#235D3F" stroke-width="1.0"/>
+  <line x1="918.0" y1="666.0" x2="1058.0" y2="695.0" stroke="#A6771B" stroke-width="1.3"/>
+  <line x1="918.0" y1="748.0" x2="1058.0" y2="715.0" stroke="#A6771B" stroke-width="1.3"/>
+  <line x1="648.0" y1="222.0" x2="518.0" y2="288.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="552.0" y="247.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="583.0" y="258.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
+  <line x1="648.0" y1="290.0" x2="518.0" y2="296.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="552.0" y="285.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="583.0" y="296.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
+  <line x1="648.0" y1="352.0" x2="518.0" y2="308.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="552.0" y="322.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="583.0" y="333.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;extend&#187;</text>
+  <line x1="518.0" y1="480.0" x2="650.0" y2="480.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="553.0" y="472.0" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="584.0" y="483.0" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <line x1="518.0" y1="544.0" x2="648.0" y2="555.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="552.0" y="541.5" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="583.0" y="552.5" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <line x1="516.0" y1="663.0" x2="646.0" y2="660.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="550.0" y="653.5" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="581.0" y="664.5" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <line x1="782.0" y1="722.0" x2="782.0" y2="687.0" stroke="#5A524A" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#open-arrow)"/>
+  <rect x="751.0" y="696.5" width="62" height="15" rx="3" fill="#FFFFFF" opacity="0.92"/>
+  <text x="782.0" y="707.5" text-anchor="middle" font-size="9" font-style="italic" fill="#5A524A">&#171;include&#187;</text>
+  <text x="590.0" y="874" text-anchor="middle" font-size="10.2" fill="#5A524A">Figure UC-2: Updated Admin Web Dashboard Use Cases  |  All mutating endpoints enforce JWT admin RBAC and write timestamped audit_logs.</text>
 </svg>

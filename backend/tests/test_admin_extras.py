@@ -37,7 +37,8 @@ def test_subscription_rbac_and_simulated_activation(
 
     plans = client.get("/api/v1/settings/plans", headers=admin_headers)
     assert plans.status_code == 200
-    assert {p["plan_tier"] for p in plans.json()} == {"Basic", "Standard", "Premium"}
+    price_map = {p["plan_tier"]: p["monthly_price_pkr"] for p in plans.json()}
+    assert price_map == {"Basic": 5996.0, "Standard": 11996.0, "Premium": 23996.0}
 
     updated = client.patch(
         "/api/v1/settings/subscription",
@@ -48,7 +49,7 @@ def test_subscription_rbac_and_simulated_activation(
     body = updated.json()
     assert body["plan_tier"] == "Premium"
     assert body["status"] == "active"
-    assert body["monthly_price_pkr"] == 5999.0
+    assert body["monthly_price_pkr"] == 23996.0
     assert body["is_simulated"] is True
 
     # Restaurant settings read/update (admin only)
