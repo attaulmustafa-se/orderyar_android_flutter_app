@@ -21,6 +21,8 @@ class CollectionName(str, Enum):
     FEEDBACK = "feedback"
     HERO_BANNERS = "hero_banners"
     DEALS = "deals"
+    REPORT_HISTORY = "report_history"
+    ADMIN_REPORT_CHATS = "admin_report_chats"
 
 
 class UserRole(str, Enum):

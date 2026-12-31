@@ -256,6 +256,26 @@ export async function deleteDeal(dealId) {
   const { data } = await apiClient.delete(`/admin/deals/${dealId}`);
   return data;
 }
+
+// Report History & Admin AI Report Analyst Chat
+export async function fetchReportHistory(limit = 20) {
+  const { data } = await apiClient.get('/reports/history', { params: { limit } });
+  return data;
+}
+export async function fetchAnalystChat(sessionId = 'default-admin-analyst') {
+  const { data } = await apiClient.get('/reports/analyst-chat', {
+    params: { session_id: sessionId },
+  });
+  return data;
+}
+export async function askReportAnalyst({ question, period = 'monthly', session_id = 'default-admin-analyst' }) {
+  const { data } = await apiClient.post(
+    '/reports/analyst-chat',
+    { question, period, session_id },
+    { timeout: 45000 },
+  );
+  return data;
+}
 export async function changeAdminPassword(payload) {
   const { data } = await apiClient.post('/auth/change-password', payload);
   return data;

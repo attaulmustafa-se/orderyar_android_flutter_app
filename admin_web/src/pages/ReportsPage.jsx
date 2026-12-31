@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileText, RefreshCw } from 'lucide-react';
+import { Download, FileText, MessageSquareText, RefreshCw, Send } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -12,11 +12,14 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  askReportAnalyst,
   downloadSalesReportPdf,
   fetchAllOrders,
+  fetchAnalystChat,
   fetchBestSellingItems,
   fetchDailySales,
   fetchMonthlySales,
+  fetchReportHistory,
   fetchTotalOrdersReport,
 } from '../api/adminApi.js';
 import Button from '../components/common/Button.jsx';
@@ -37,6 +40,10 @@ export default function ReportsPage() {
   const [pdfPeriod, setPdfPeriod] = useState('monthly');
   const [includeAi, setIncludeAi] = useState(true);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState('');
+  const [askingAi, setAskingAi] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -44,19 +51,23 @@ export default function ReportsPage() {
     setLoading(true);
     setError('');
     try {
-      const [d, w, m, t, b, allOrders] = await Promise.all([
+      const [d, w, m, t, b, allOrders, hist, chat] = await Promise.all([
         fetchDailySales(14),
         fetchDailySales(7),
         fetchMonthlySales(6),
         fetchTotalOrdersReport(),
         fetchBestSellingItems(10),
         fetchAllOrders({ limit: 200 }),
+        fetchReportHistory(15).catch(() => []),
+        fetchAnalystChat().catch(() => ({ messages: [] })),
       ]);
       setDaily(d);
       setWeekly(w);
       setMonthly(m);
       setTotals(t);
       setBest(b);
+      setHistory(Array.isArray(hist) ? hist : []);
+      setChatMessages(Array.isArray(chat?.messages) ? chat.messages : []);
       const ai = allOrders.filter((o) => o.source === 'ai_agent');
       const cart = allOrders.filter((o) => o.source !== 'ai_agent');
       setSourceStats({
@@ -95,10 +106,26 @@ export default function ReportsPage() {
     try {
       const filename = await downloadSalesReportPdf(pdfPeriod, includeAi);
       toast.success(`Downloaded ${filename}`);
+      fetchReportHistory(15).then((h) => setHistory(Array.isArray(h) ? h : [])).catch(() => {});
     } catch (err) {
       toast.error(extractApiError(err));
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const handleAskAnalyst = async (textOverride) => {
+    const q = (textOverride ?? chatInput).trim();
+    if (!q || askingAi) return;
+    setAskingAi(true);
+    setChatInput('');
+    try {
+      const res = await askReportAnalyst({ question: q, period: pdfPeriod });
+      setChatMessages(Array.isArray(res?.messages) ? res.messages : []);
+    } catch (err) {
+      toast.error(extractApiError(err));
+    } finally {
+      setAskingAi(false);
     }
   };
 
@@ -129,7 +156,7 @@ export default function ReportsPage() {
           <div>
             <p className="text-sm font-bold">Official Branded PDF Sales Report</p>
             <p className="text-xs text-[#CFC6BC]">
-              Generates an executive 2-page PDF with KPI summary, vector revenue/channel/status graphs, top dishes &amp; sign-off block.
+              3-page executive PDF: KPIs, vector charts, top order zones, customer &amp; AI issues audit, plus detailed forecasts (sales, demand, anomalies, behavior).
             </p>
           </div>
         </div>
@@ -274,6 +301,132 @@ export default function ReportsPage() {
                 </td>
               </tr>
             ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Report AI Analyst Discussion Panel (knows live period data + earlier report history) */}
+      <div className="rounded-2xl border border-[#E6DFD5] bg-white overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#EFEAE2] flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F5]">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1B1714] text-white">
+              <MessageSquareText className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-[#1F1A17]">Report Analyst Assistant</h2>
+              <p className="text-[11px] text-[#6E6259]">
+                Discuss live <strong>{pdfPeriod}</strong> analytics, customer &amp; AI issues, order locations, and comparisons with <strong>{history.length}</strong> saved report(s).
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="p-5 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {[
+              'Predict tomorrow and next week sales with dish demand',
+              'What customer and AI assistant issues occurred?',
+              'Compare this period with earlier saved reports',
+              'Which dishes and zones should we promote next?',
+            ].map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                disabled={askingAi}
+                onClick={() => handleAskAnalyst(prompt)}
+                className="rounded-full border border-[#E6DFD5] bg-[#FAF8F5] px-3 py-1.5 text-xs font-medium text-[#1F1A17] hover:border-[#C84B28] hover:text-[#C84B28] transition-colors"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          <div className="max-h-72 overflow-y-auto space-y-3 rounded-xl border border-[#EFEAE2] bg-[#FAF8F5] p-4">
+            {chatMessages.length === 0 ? (
+              <p className="text-xs text-[#6E6259] text-center py-6">
+                Ask a question below or pick a quick prompt to analyze live metrics, forecasts, anomalies, and previous reports.
+              </p>
+            ) : (
+              chatMessages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`flex ${msg.role === 'admin' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                      msg.role === 'admin'
+                        ? 'bg-[#1B1714] text-white'
+                        : 'bg-white border border-[#E6DFD5] text-[#1F1A17]'
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap">{msg.text}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAskAnalyst();
+            }}
+            className="flex gap-2"
+          >
+            <input
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Ask about sales forecasts, customer complaints, top zones, or earlier reports..."
+              className="flex-1 rounded-xl border border-[#E6DFD5] px-3.5 py-2.5 text-sm focus:border-[#C84B28] focus:outline-none"
+            />
+            <Button type="submit" loading={askingAi} disabled={!chatInput.trim()}>
+              <Send className="h-4 w-4" /> Ask
+            </Button>
+          </form>
+        </div>
+      </div>
+
+      {/* Past Generated Reports History */}
+      <div className="rounded-2xl border border-[#E6DFD5] bg-white overflow-x-auto">
+        <div className="px-5 py-4 border-b border-[#EFEAE2]">
+          <h2 className="text-base font-bold">Saved Report History</h2>
+          <p className="text-xs text-[#6E6259]">Snapshots automatically stored whenever you export an official PDF — used by the Analyst Assistant for historical comparisons.</p>
+        </div>
+        <table className="w-full text-sm">
+          <thead className="bg-[#FAF8F5] text-left text-xs font-semibold text-[#6E6259]">
+            <tr>
+              <th className="px-5 py-3">Ref ID</th>
+              <th className="px-5 py-3">Period</th>
+              <th className="px-5 py-3">Revenue</th>
+              <th className="px-5 py-3">Orders</th>
+              <th className="px-5 py-3">Issues (Order / AI)</th>
+              <th className="px-5 py-3">Rating</th>
+              <th className="px-5 py-3">Generated By</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#EFEAE2]">
+            {history.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-5 py-6 text-center text-xs text-[#6E6259]">
+                  No reports generated yet. Click <strong>Download Official PDF</strong> above to create and archive your first snapshot.
+                </td>
+              </tr>
+            ) : (
+              history.map((r) => (
+                <tr key={r.id}>
+                  <td className="px-5 py-3 font-mono text-xs font-semibold">{r.ref_id}</td>
+                  <td className="px-5 py-3 text-xs">{r.period_label}</td>
+                  <td className="px-5 py-3 font-semibold">{formatPKR(r.total_revenue)}</td>
+                  <td className="px-5 py-3">{r.total_orders}</td>
+                  <td className="px-5 py-3 text-xs">
+                    {r.customer_issue_count} / {r.ai_issue_count}
+                  </td>
+                  <td className="px-5 py-3 text-xs">
+                    {r.avg_order_rating != null ? `${Number(r.avg_order_rating).toFixed(1)} / 5` : 'N/A'}
+                  </td>
+                  <td className="px-5 py-3 text-xs text-[#6E6259]">{r.generated_by}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
