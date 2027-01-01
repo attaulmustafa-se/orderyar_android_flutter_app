@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileText, MessageSquareText, RefreshCw, Send } from 'lucide-react';
+import { Download, FileText, MapPin, MessageSquareText, RefreshCw, Send } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -18,6 +18,7 @@ import {
   fetchAnalystChat,
   fetchBestSellingItems,
   fetchDailySales,
+  fetchDeliveryHeatmap,
   fetchMonthlySales,
   fetchReportHistory,
   fetchTotalOrdersReport,
@@ -41,6 +42,7 @@ export default function ReportsPage() {
   const [includeAi, setIncludeAi] = useState(true);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [history, setHistory] = useState([]);
+  const [heatmap, setHeatmap] = useState({ zones: [], gps_points_count: 0, total_orders: 0 });
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [askingAi, setAskingAi] = useState(false);
@@ -51,7 +53,7 @@ export default function ReportsPage() {
     setLoading(true);
     setError('');
     try {
-      const [d, w, m, t, b, allOrders, hist, chat] = await Promise.all([
+      const [d, w, m, t, b, allOrders, hist, chat, hm] = await Promise.all([
         fetchDailySales(14),
         fetchDailySales(7),
         fetchMonthlySales(6),
@@ -60,6 +62,7 @@ export default function ReportsPage() {
         fetchAllOrders({ limit: 200 }),
         fetchReportHistory(15).catch(() => []),
         fetchAnalystChat().catch(() => ({ messages: [] })),
+        fetchDeliveryHeatmap(30).catch(() => ({ zones: [], gps_points_count: 0, total_orders: 0 })),
       ]);
       setDaily(d);
       setWeekly(w);
@@ -67,6 +70,7 @@ export default function ReportsPage() {
       setTotals(t);
       setBest(b);
       setHistory(Array.isArray(hist) ? hist : []);
+      setHeatmap(hm || { zones: [], gps_points_count: 0, total_orders: 0 });
       setChatMessages(Array.isArray(chat?.messages) ? chat.messages : []);
       const ai = allOrders.filter((o) => o.source === 'ai_agent');
       const cart = allOrders.filter((o) => o.source !== 'ai_agent');
@@ -383,6 +387,64 @@ export default function ReportsPage() {
             </Button>
           </form>
         </div>
+      </div>
+
+      {/* Delivery Heatmap & Top Customer Zones */}
+      <div className="rounded-2xl border border-[#E6DFD5] bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-[#C84B28]" /> Delivery Heatmap &amp; Customer Zones (Last 30 Days)
+            </h2>
+            <p className="text-xs text-[#6E6259]">
+              Intensity grid &amp; revenue chart built from saved customer delivery locations ({heatmap.gps_points_count || 0} GPS-tagged order{heatmap.gps_points_count === 1 ? '' : 's'}).
+            </p>
+          </div>
+          <span className="rounded-full bg-[#FCECE7] text-[#C84B28] px-3 py-1 text-xs font-bold">
+            {heatmap.zones?.length || 0} Active Zone{(heatmap.zones?.length || 0) === 1 ? '' : 's'}
+          </span>
+        </div>
+
+        {(heatmap.zones || []).length === 0 ? (
+          <p className="text-xs text-[#6E6259] py-4">No delivery zone data recorded yet.</p>
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start">
+              {(() => {
+                const maxOrders = Math.max(...heatmap.zones.map((z) => z.orders || 1), 1);
+                return heatmap.zones.map((z) => {
+                  const ratio = (z.orders || 0) / maxOrders;
+                  const bg =
+                    ratio >= 0.75
+                      ? 'bg-[#681C32] text-white'
+                      : ratio >= 0.45
+                      ? 'bg-[#A63A46] text-white'
+                      : ratio >= 0.25
+                      ? 'bg-[#E39A7F] text-[#1F1A17]'
+                      : 'bg-[#F8ECE6] text-[#1F1A17]';
+                  return (
+                    <div key={z.zone} className={`rounded-xl p-3 border border-black/5 ${bg}`}>
+                      <p className="text-xs font-bold truncate" title={z.zone}>{z.zone}</p>
+                      <p className="text-lg font-extrabold mt-1 leading-tight">{z.orders}</p>
+                      <p className="text-[10.5px] opacity-85">{formatPKR(z.revenue)}</p>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={heatmap.zones.slice(0, 6)} layout="vertical" margin={{ left: 10, right: 16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EFEAE2" />
+                  <XAxis type="number" tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="zone" width={110} tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={(val) => [`${val} orders`, 'Volume']} />
+                  <Bar dataKey="orders" fill="#681C32" radius={[0, 8, 8, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Past Generated Reports History */}

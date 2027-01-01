@@ -320,3 +320,42 @@ export async function downloadSalesReportPdf(period = 'monthly', includeAi = tru
   URL.revokeObjectURL(url);
   return filename;
 }
+
+// Homepage Promo Video (single active video)
+export async function fetchAdminPromoVideo() {
+  const { data } = await apiClient.get('/admin/promo-video');
+  return data;
+}
+export async function saveAdminPromoVideo(payload) {
+  const { data } = await apiClient.put('/admin/promo-video', payload);
+  return data;
+}
+export async function deleteAdminPromoVideo() {
+  const { data } = await apiClient.delete('/admin/promo-video');
+  return data;
+}
+export async function uploadPromoVideoFile(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await apiClient.post('/admin/uploads/promo-video', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 90000,
+  });
+  return data;
+}
+
+// Delivery Heatmap & Zone Analytics
+export async function fetchDeliveryHeatmap(days = 30) {
+  const { data } = await apiClient.get('/reports/delivery-heatmap', { params: { days } });
+  return data;
+}
+
+// Customer Marketing & Loyalty Notification Broadcasts
+export async function broadcastNotification(payload) {
+  const { data } = await apiClient.post('/admin/notifications/broadcast', payload);
+  return data;
+}
+export async function fetchNotificationCampaigns() {
+  const { data } = await apiClient.get('/admin/notifications/campaigns');
+  return data;
+}

@@ -14,8 +14,10 @@ const InventoryPage = lazy(() => import('./pages/InventoryPage.jsx'));
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const MenuItemFormPage = lazy(() => import('./pages/MenuItemFormPage.jsx'));
 const MenuManagePage = lazy(() => import('./pages/MenuManagePage.jsx'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage.jsx'));
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage.jsx'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage.jsx'));
+const PromoVideoPage = lazy(() => import('./pages/PromoVideoPage.jsx'));
 const QRManagementPage = lazy(() => import('./pages/QRManagementPage.jsx'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage.jsx'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
@@ -49,7 +51,9 @@ export default function App() {
           <Route path="/menu/new" element={<Suspense fallback={<PageFallback />}><MenuItemFormPage /></Suspense>} />
           <Route path="/menu/:id/edit" element={<Suspense fallback={<PageFallback />}><MenuItemFormPage /></Suspense>} />
           <Route path="/banners" element={<Suspense fallback={<PageFallback />}><BannersPage /></Suspense>} />
+          <Route path="/video" element={<Suspense fallback={<PageFallback />}><PromoVideoPage /></Suspense>} />
           <Route path="/deals" element={<Suspense fallback={<PageFallback />}><DealsPage /></Suspense>} />
+          <Route path="/notifications" element={<Suspense fallback={<PageFallback />}><NotificationsPage /></Suspense>} />
           <Route path="/inventory" element={<Suspense fallback={<PageFallback />}><InventoryPage /></Suspense>} />
           <Route path="/orders" element={<Suspense fallback={<PageFallback />}><OrdersPage /></Suspense>} />
           <Route path="/orders/:orderRef" element={<Suspense fallback={<PageFallback />}><OrderDetailPage /></Suspense>} />
