@@ -42,6 +42,7 @@ class OrderService {
     String? qrToken,
     String? voucherCode,
     String? notes,
+    Map<String, dynamic>? deliveryLocation,
   }) async {
     final response = await _client.dio.post<Map<String, dynamic>>(
       '/orders',
@@ -71,6 +72,7 @@ class OrderService {
         if (qrToken != null && qrToken.trim().isNotEmpty) 'qr_token': qrToken.trim(),
         if (voucherCode != null && voucherCode.trim().isNotEmpty) 'voucher_code': voucherCode.trim(),
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        if (deliveryLocation != null && deliveryLocation.isNotEmpty) 'delivery_location': deliveryLocation,
       },
     );
     return OrderModel.fromJson(response.data!);

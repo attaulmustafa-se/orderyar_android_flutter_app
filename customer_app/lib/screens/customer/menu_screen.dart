@@ -287,7 +287,7 @@ class _MenuScreenState extends State<MenuScreen> {
               isLabelVisible: cartCount > 0,
               backgroundColor: AppTheme.saffron,
               label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_bag_outlined),
+              child: const Icon(Icons.shopping_cart_outlined),
             ),
           ),
           const SizedBox(width: 4),

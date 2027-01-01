@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/menu_item.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/customer_prefs_provider.dart';
 import '../common/dish_image.dart';
 
 /// Stitch-styled 2-column food card: rounded photo, mint stock pill, Crimson price, circular Burgundy `+` button.
@@ -17,6 +19,9 @@ class FoodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+    final auth = context.watch<AuthProvider>();
+    final prefs = context.watch<CustomerPrefsProvider>();
+    final isFav = prefs.isFavorite(item.id);
     final qty = cart.quantityOf(item.id);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final stock = item.stockQuantity ?? 0;
@@ -123,6 +128,35 @@ class FoodCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                      // Favorite Heart Toggle (bottom-right of dish photo)
+                      Positioned(
+                        bottom: 6,
+                        right: 6,
+                        child: Material(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              if (!auth.isAuthenticated) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Please sign in to save favorites.')),
+                                );
+                                return;
+                              }
+                              prefs.toggleFavorite(item.id).catchError((_) => isFav);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(5.5),
+                              child: Icon(
+                                isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                size: 15,
+                                color: isFav ? const Color(0xFFFF5C77) : Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),

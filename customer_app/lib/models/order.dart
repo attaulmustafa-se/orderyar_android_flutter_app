@@ -75,6 +75,9 @@ class OrderModel {
     this.tableNumber,
     this.cancellationStatus = 'No Request',
     this.notes,
+    this.estimatedMinutes,
+    this.deliveryAreaLabel,
+    this.deliveryAddressText,
     this.statusHistory = const <OrderStatusHistoryEntry>[],
   });
 
@@ -96,6 +99,9 @@ class OrderModel {
   final List<OrderItemSnapshot> items;
   final DateTime createdAt;
   final String? notes;
+  final int? estimatedMinutes;
+  final String? deliveryAreaLabel;
+  final String? deliveryAddressText;
   final List<OrderStatusHistoryEntry> statusHistory;
 
   bool get canRequestCancellation =>
@@ -125,6 +131,9 @@ class OrderModel {
           .toList(),
       createdAt: DateTime.parse(json['created_at'] as String),
       notes: json['notes'] as String?,
+      estimatedMinutes: (json['estimated_minutes'] as num?)?.toInt(),
+      deliveryAreaLabel: (json['delivery_location'] as Map<String, dynamic>?)?['area_label'] as String?,
+      deliveryAddressText: (json['delivery_location'] as Map<String, dynamic>?)?['address_text'] as String?,
       statusHistory: (json['status_history'] as List<dynamic>? ?? const <dynamic>[])
           .map((e) => OrderStatusHistoryEntry.fromJson(e as Map<String, dynamic>))
           .toList(),

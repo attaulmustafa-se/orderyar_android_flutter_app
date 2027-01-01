@@ -13,14 +13,17 @@ import '../../models/menu_item.dart';
 import '../../models/voucher_qr.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/customer_prefs_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/banner_service.dart';
 import '../../services/deal_service.dart';
+import '../../services/extra_services.dart';
 import '../../services/feature_services.dart';
 import '../../widgets/common/dish_image.dart';
 import '../../widgets/common/state_views.dart';
+import '../../widgets/home/promo_video_card.dart';
 import '../../widgets/menu/food_card.dart';
 
 /// Full scrollable Orderyar Bistro Home Feed (Light & Warm Evening Dark Mode).
@@ -32,7 +35,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final PageController _promoCtrl = PageController(viewportFraction: 1.0);
   final PageController _featuredCtrl = PageController(viewportFraction: 0.84);
   Timer? _autoSlideTimer;
@@ -41,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<VoucherModel> _vouchers = const <VoucherModel>[];
   List<HeroBanner> _liveBanners = const <HeroBanner>[];
   List<DealModel> _deals = const <DealModel>[];
+  PromoVideoModel? _promoVideo;
 
   List<HeroBanner> get _activeBanners =>
       _liveBanners.isNotEmpty ? _liveBanners : HeroBanner.defaultPosters;
@@ -48,12 +52,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final menu = context.read<MenuProvider>();
-      if (menu.items.isEmpty && !menu.loading) menu.loadMenu();
-      _loadVouchers();
-      _loadBanners();
-      _loadDeals();
+      _refreshHomeData();
     });
     _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted || !_promoCtrl.hasClients) return;
@@ -69,7 +70,34 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _refreshHomeData();
+    }
+  }
+
+  Future<void> _refreshHomeData() async {
+    final menu = context.read<MenuProvider>();
+    if (menu.items.isEmpty && !menu.loading) menu.loadMenu();
+    _loadVouchers();
+    _loadBanners();
+    _loadDeals();
+    _loadPromoVideo();
+    if (context.read<AuthProvider>().isAuthenticated) {
+      context.read<CustomerPrefsProvider>().refreshUnread();
+    }
+  }
+
+  Future<void> _loadPromoVideo() async {
+    try {
+      final vid = await context.read<PromoVideoService>().fetchActiveVideo();
+      if (mounted) setState(() => _promoVideo = vid);
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _autoSlideTimer?.cancel();
     _promoCtrl.dispose();
     _featuredCtrl.dispose();
@@ -190,70 +218,73 @@ class _HomeScreenState extends State<HomeScreen> {
               _loadVouchers(),
               _loadBanners(),
               _loadDeals(),
+              _loadPromoVideo(),
             ]);
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 114),
             children: <Widget>[
-              // 1. Warm Colored Greeting Header Band
+              // 1. Brand-Driven Crest Greeting Header Band
               Container(
-                padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
                 decoration: BoxDecoration(
                   gradient: isDark
                       ? const LinearGradient(
-                          colors: <Color>[Color(0xFF3E1826), Color(0xFF251E22)],
+                          colors: <Color>[Color(0xFF421827), Color(0xFF231C20)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         )
                       : const LinearGradient(
-                          colors: <Color>[Color(0xFFFDF3EE), Color(0xFFF4E1E1)],
+                          colors: <Color>[Color(0xFFFFF5EE), Color(0xFFF3DDDD)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: isDark
-                        ? AppTheme.saffron.withValues(alpha: 0.45)
-                        : AppTheme.saffron.withValues(alpha: 0.14),
+                    color: AppTheme.amberWarm.withValues(alpha: isDark ? 0.50 : 0.35),
+                    width: 1.2,
                   ),
+                  boxShadow: AppTheme.softShadow(isDark),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
+                    // Brand Crest Logo
+                    Container(
+                      height: 44,
+                      width: 44,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.saffron,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppTheme.amberWarm, width: 1.5),
+                      ),
+                      child: ClipOval(
+                        child: Image.asset('assets/images/orderyar_logo.png', fit: BoxFit.contain),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(
-                                isDark ? Icons.nightlight_round : Icons.location_on_outlined,
-                                size: 13,
-                                color: subInk,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  cart.tableNumber != null
-                                      ? 'Orderyar Bistro · Table ${cart.tableNumber}'
-                                      : (isDark ? 'Evening Dining · Islamabad' : 'Orderyar Bistro · Islamabad'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: subInk),
-                                ),
-                              ),
-                            ],
+                          Text(
+                            'ORDERYAR BISTRO',
+                            style: TextStyle(
+                              fontSize: 9.8,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.6,
+                              color: isDark ? AppTheme.amberWarm : AppTheme.saffron,
+                            ),
                           ),
-                          const SizedBox(height: 2),
                           Text(
                             'Salam, $firstName',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 25,
+                              fontSize: 20.5,
                               fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
+                              letterSpacing: -0.4,
                               color: titleInk,
                             ),
                           ),
@@ -298,17 +329,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: () => themeProv.toggleDarkMode(!themeProv.isDark),
                     ),
                     const SizedBox(width: 5),
-                    _CircleActionButton(
-                      icon: Icons.qr_code_scanner_rounded,
-                      tooltip: s.scanQr,
-                      bg: circleBg,
-                      border: borderClr,
-                      iconColor: titleInk,
-                      size: 36,
-                      onTap: () => context.push('/qr-scan'),
+                    Badge(
+                      isLabelVisible: context.watch<CustomerPrefsProvider>().unreadNotifications > 0,
+                      backgroundColor: AppTheme.crimsonPrice,
+                      label: Text(
+                        '${context.watch<CustomerPrefsProvider>().unreadNotifications}',
+                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800),
+                      ),
+                      child: _CircleActionButton(
+                        icon: Icons.notifications_rounded,
+                        tooltip: 'Notifications',
+                        bg: circleBg,
+                        border: borderClr,
+                        iconColor: titleInk,
+                        size: 36,
+                        onTap: () => context.push('/notifications'),
+                      ),
                     ),
-                    const SizedBox(width: 7),
-                    // Prominent Solid Burgundy Cart Button (bigger & unmistakably distinct)
+                    const SizedBox(width: 6),
+                    // Prominent Solid Burgundy Shopping Cart Button (replaced bag icon)
                     Badge(
                       isLabelVisible: cart.itemCount > 0,
                       backgroundColor: AppTheme.amberWarm,
@@ -321,8 +360,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         onTap: () => context.push('/cart'),
                         borderRadius: BorderRadius.circular(99),
                         child: Container(
-                          height: 46,
-                          width: 46,
+                          height: 44,
+                          width: 44,
                           decoration: BoxDecoration(
                             color: AppTheme.saffron,
                             shape: BoxShape.circle,
@@ -334,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ],
                           ),
-                          child: const Icon(Icons.shopping_bag_rounded, size: 22, color: Colors.white),
+                          child: const Icon(Icons.shopping_cart_rounded, size: 22, color: Colors.white),
                         ),
                       ),
                     ),
@@ -463,6 +502,105 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 18),
+
+              // 3b. Single Admin-Managed Homepage Promo Video (1 active video at a time)
+              if (_promoVideo != null) ...<Widget>[
+                PromoVideoCard(video: _promoVideo!),
+                const SizedBox(height: 18),
+              ],
+
+              // 3c. High-Visibility Exclusive Deals Carousel (promoted right near top!)
+              if (_deals.isNotEmpty) ...<Widget>[
+                _SectionHeader(
+                  title: 'Exclusive Deals',
+                  actionLabel: '${_deals.length} live',
+                  titleInk: titleInk,
+                  actionColor: AppTheme.herb,
+                  onAction: () => context.go('/menu'),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 238,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _deals.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (_, idx) {
+                      final deal = _deals[idx];
+                      return _DealCarouselCard(
+                        deal: deal,
+                        onAdd: () {
+                          var added = 0;
+                          for (final dItem in deal.items) {
+                            final matches = allItems.where((m) => m.id == dItem.menuItemId);
+                            if (matches.isNotEmpty) {
+                              if (cart.addItem(
+                                matches.first,
+                                quantity: dItem.quantity,
+                                notes: 'Deal: ${deal.title}',
+                              )) {
+                                added++;
+                              }
+                            }
+                          }
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  added > 0
+                                      ? 'Added "${deal.title}" ($added item${added > 1 ? 's' : ''}) to cart!'
+                                      : 'Some deal items are currently out of stock.',
+                                ),
+                                action: added > 0
+                                    ? SnackBarAction(
+                                        label: 'Cart',
+                                        textColor: AppTheme.amberWarm,
+                                        onPressed: () => context.push('/cart'),
+                                      )
+                                    : null,
+                              ),
+                            );
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+
+              // 3d. Customer Favorites Row (heart-saved dishes)
+              Builder(builder: (ctx) {
+                final favIds = ctx.watch<CustomerPrefsProvider>().favoriteIds;
+                final favItems = allItems.where((i) => favIds.contains(i.id)).toList();
+                if (favItems.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    _SectionHeader(
+                      title: 'Your Favorites',
+                      actionLabel: '${favItems.length} saved',
+                      titleInk: titleInk,
+                      actionColor: AppTheme.crimsonPrice,
+                      onAction: () => context.go('/menu'),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 224,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: favItems.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (_, idx) => SizedBox(
+                          width: 168,
+                          child: FoodCard(item: favItems[idx]),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                );
+              }),
 
               // 4. Modern Tinted Quick Action Cards
               Row(
@@ -796,66 +934,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       badgeText: '-${saleItems[idx].salePercent.round()}%',
                       badgeColor: AppTheme.crimsonPrice,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
-
-              // 8. Exclusive Combo Deals Carousel (created in Admin Web)
-              if (_deals.isNotEmpty) ...<Widget>[
-                _SectionHeader(
-                  title: 'Exclusive Deals',
-                  actionLabel: '${_deals.length} live',
-                  titleInk: titleInk,
-                  actionColor: AppTheme.herb,
-                  onAction: () => context.go('/menu'),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 238,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _deals.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, idx) {
-                      final deal = _deals[idx];
-                      return _DealCarouselCard(
-                        deal: deal,
-                        onAdd: () {
-                          var added = 0;
-                          for (final dItem in deal.items) {
-                            final matches = allItems.where((m) => m.id == dItem.menuItemId);
-                            if (matches.isNotEmpty) {
-                              if (cart.addItem(
-                                matches.first,
-                                quantity: dItem.quantity,
-                                notes: 'Deal: ${deal.title}',
-                              )) {
-                                added++;
-                              }
-                            }
-                          }
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  added > 0
-                                      ? 'Added "${deal.title}" ($added item${added > 1 ? 's' : ''}) to cart!'
-                                      : 'Some deal items are currently out of stock.',
-                                ),
-                                action: added > 0
-                                    ? SnackBarAction(
-                                        label: 'Cart',
-                                        textColor: AppTheme.amberWarm,
-                                        onPressed: () => context.push('/cart'),
-                                      )
-                                    : null,
-                              ),
-                            );
-                        },
-                      );
-                    },
                   ),
                 ),
                 const SizedBox(height: 24),

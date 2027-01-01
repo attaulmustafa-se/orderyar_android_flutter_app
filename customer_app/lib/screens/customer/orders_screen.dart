@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/order.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/cart_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../providers/orders_provider.dart';
@@ -242,6 +243,38 @@ class _OrdersScreenState extends State<OrdersScreen> {
         ),
       ),
     );
+  }
+
+  void _reorder(OrderModel order) {
+    final menuItems = context.read<MenuProvider>().items;
+    final cart = context.read<CartProvider>();
+    var added = 0;
+    for (final line in order.items) {
+      final matches = menuItems.where((m) => m.id == line.menuItemId);
+      if (matches.isNotEmpty) {
+        if (cart.addItem(matches.first, quantity: line.quantity, notes: line.notes)) {
+          added++;
+        }
+      }
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            added > 0
+                ? 'Added $added item${added > 1 ? 's' : ''} from ${order.orderNumber} to cart!'
+                : 'These items are currently unavailable.',
+          ),
+          action: added > 0
+              ? SnackBarAction(
+                  label: 'Cart',
+                  textColor: AppTheme.amberWarm,
+                  onPressed: () => context.push('/cart'),
+                )
+              : null,
+        ),
+      );
   }
 
   Future<void> _lookup() async {
@@ -486,7 +519,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final auth = context.watch<AuthProvider>();
     final ordersProvider = context.watch<OrdersProvider>();
     final s = context.watch<LocaleProvider>().strings;
-    final orders = ordersProvider.orders;
+    final rawOrders = ordersProvider.orders;
+    final query = _lookupCtrl.text.trim().toLowerCase();
+    final orders = query.isEmpty
+        ? rawOrders
+        : rawOrders.where((o) {
+            return o.orderNumber.toLowerCase().contains(query) ||
+                o.status.toLowerCase().contains(query) ||
+                o.items.any((it) => it.name.toLowerCase().contains(query));
+          }).toList();
 
     if (!auth.isAuthenticated) {
       return Scaffold(
@@ -520,9 +561,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 Expanded(
                   child: TextField(
                     controller: _lookupCtrl,
-                    decoration: const InputDecoration(
-                      hintText: 'Lookup ORD-...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Search by dish name or ORD-...',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                      suffixIcon: _lookupCtrl.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: () {
+                                _lookupCtrl.clear();
+                                setState(() {});
+                              },
+                            )
+                          : null,
                     ),
                   ),
                 ),
@@ -556,35 +607,80 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 final stepIdx = isCancelled
                                     ? -1
                                     : AppConstants.orderStatuses.indexOf(order.status).clamp(0, 3);
-                                return Card(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: <Widget>[
-                                            Text(order.orderNumber, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                                            OrderStatusBadge(status: order.status),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 4,
-                                          children: <Widget>[
-                                            Text(
-                                              '${order.orderType.replaceAll('_', ' ').toUpperCase()}${order.tableNumber != null ? ' · TABLE ${order.tableNumber}' : ''}',
-                                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.muted),
-                                            ),
-                                            if (order.voucherCode != null)
-                                              Text(
-                                                '· ${order.voucherCode} (-${AppFormatters.formatPkr(order.discountAmount)})',
-                                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.herb),
-                                              ),
-                                          ],
-                                        ),
+                                final stripeColor = isCancelled
+                                    ? Colors.red.shade600
+                                    : order.status == 'Completed'
+                                        ? AppTheme.herb
+                                        : AppTheme.saffron;
+                                final isDark = Theme.of(context).brightness == Brightness.dark;
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () => _showReceipt(order),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: isDark ? AppTheme.darkSurface : Colors.white,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder,
+                                      ),
+                                      boxShadow: AppTheme.softShadow(isDark),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: <Widget>[
+                                          Container(width: 5, color: stripeColor),
+                                          Expanded(
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(15),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: <Widget>[
+                                                  Row(
+                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                    children: <Widget>[
+                                                      Text(order.orderNumber, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                                      OrderStatusBadge(status: order.status),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  Wrap(
+                                                    spacing: 6,
+                                                    runSpacing: 4,
+                                                    children: <Widget>[
+                                                      Text(
+                                                        '${order.orderType.replaceAll('_', ' ').toUpperCase()}${order.tableNumber != null ? ' · TABLE ${order.tableNumber}' : ''}',
+                                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.muted),
+                                                      ),
+                                                      if (order.estimatedMinutes != null &&
+                                                          order.status != 'Completed' &&
+                                                          order.status != 'Cancelled')
+                                                        Text(
+                                                          '· Est. ~${order.estimatedMinutes} min*',
+                                                          style: const TextStyle(
+                                                            fontSize: 10.5,
+                                                            fontWeight: FontWeight.w800,
+                                                            color: AppTheme.saffron,
+                                                          ),
+                                                        ),
+                                                      if (order.voucherCode != null)
+                                                        Text(
+                                                          '· ${order.voucherCode} (-${AppFormatters.formatPkr(order.discountAmount)})',
+                                                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.herb),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                  if (order.estimatedMinutes != null &&
+                                                      order.status != 'Completed' &&
+                                                      order.status != 'Cancelled')
+                                                    const Padding(
+                                                      padding: EdgeInsets.only(top: 2),
+                                                      child: Text(
+                                                        '*Delivery/prep time may vary due to kitchen load & traffic.',
+                                                        style: TextStyle(fontSize: 9.5, color: AppTheme.muted, fontStyle: FontStyle.italic),
+                                                      ),
+                                                    ),
                                         if (!isCancelled) ...<Widget>[
                                           const SizedBox(height: 10),
                                           Row(
@@ -747,6 +843,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                 label: const Text('Rate & Review', style: TextStyle(fontSize: 12, color: AppTheme.amberWarm, fontWeight: FontWeight.w700)),
                                               ),
                                             TextButton.icon(
+                                              onPressed: () => _reorder(order),
+                                              icon: const Icon(Icons.replay_rounded, size: 16, color: AppTheme.herb),
+                                              label: const Text('Reorder', style: TextStyle(fontSize: 12, color: AppTheme.herb, fontWeight: FontWeight.w700)),
+                                            ),
+                                            TextButton.icon(
                                               onPressed: () => _showReceipt(order),
                                               icon: const Icon(Icons.receipt_long_rounded, size: 16),
                                               label: Text(
@@ -764,6 +865,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                           ],
                                         ),
                                       ],
+                                    ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 );

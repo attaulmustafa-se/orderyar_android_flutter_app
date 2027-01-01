@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/customer_prefs_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/theme_provider.dart';
@@ -13,6 +14,105 @@ import '../../widgets/common/state_views.dart';
 /// Stitch-styled Profile & Settings Screen with Edit Profile, 2-col quick tiles, Warm Dark Mode & Language pills.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _showAddressesSheet(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Consumer<CustomerPrefsProvider>(
+        builder: (ctx, prefs, _) {
+          final addrs = prefs.addresses;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      const Text('Saved Addresses', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      TextButton.icon(
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add'),
+                        onPressed: () async {
+                          final labelCtrl = TextEditingController(text: 'Home');
+                          final areaCtrl = TextEditingController();
+                          final addrCtrl = TextEditingController();
+                          final ok = await showDialog<bool>(
+                            context: ctx,
+                            builder: (dCtx) => AlertDialog(
+                              title: const Text('Add Delivery Address'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  TextField(controller: labelCtrl, decoration: const InputDecoration(labelText: 'Label (Home, Office...)')),
+                                  const SizedBox(height: 8),
+                                  TextField(controller: areaCtrl, decoration: const InputDecoration(labelText: 'Area / Sector (e.g. F-10)')),
+                                  const SizedBox(height: 8),
+                                  TextField(controller: addrCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Full Address')),
+                                ],
+                              ),
+                              actions: <Widget>[
+                                TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
+                                ElevatedButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('Save')),
+                              ],
+                            ),
+                          );
+                          if (ok == true && addrCtrl.text.trim().length >= 3) {
+                            await prefs.addAddress(
+                              label: labelCtrl.text.trim().isEmpty ? 'Saved' : labelCtrl.text.trim(),
+                              addressText: addrCtrl.text.trim(),
+                              areaLabel: areaCtrl.text.trim().isEmpty ? null : areaCtrl.text.trim(),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (addrs.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Text('No saved addresses yet. Add Home, Office, or Hostel for faster checkout!', style: TextStyle(color: AppTheme.muted, fontSize: 13)),
+                    )
+                  else
+                    ...addrs.map(
+                      (a) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          a.isDefault ? Icons.star_rounded : Icons.location_on_outlined,
+                          color: a.isDefault ? AppTheme.amberWarm : AppTheme.saffron,
+                        ),
+                        title: Text(a.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text(a.addressText, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (!a.isDefault)
+                              TextButton(
+                                onPressed: () => prefs.setDefaultAddress(a.id),
+                                child: const Text('Default', style: TextStyle(fontSize: 11)),
+                              ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                              onPressed: () => prefs.deleteAddress(a.id),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Future<void> _showEditProfileSheet(BuildContext context) async {
     final auth = context.read<AuthProvider>();
@@ -377,10 +477,46 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               children: <Widget>[
                 ListTile(
-                  leading: Icon(Icons.shopping_bag_outlined, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron),
+                  leading: Icon(Icons.shopping_cart_outlined, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron),
                   title: Text(s.cart, style: TextStyle(fontWeight: FontWeight.w600, color: ink)),
                   trailing: Text('$cartCount', style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
                   onTap: () => context.push('/cart'),
+                ),
+                Divider(height: 1, color: borderClr),
+                ListTile(
+                  leading: Icon(Icons.notifications_outlined, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron),
+                  title: Text('Notifications', style: TextStyle(fontWeight: FontWeight.w600, color: ink)),
+                  trailing: Builder(builder: (c) {
+                    final u = c.watch<CustomerPrefsProvider>().unreadNotifications;
+                    return u > 0
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: AppTheme.crimsonPrice, borderRadius: BorderRadius.circular(99)),
+                            child: Text('$u new', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                          )
+                        : Icon(Icons.chevron_right_rounded, color: muted);
+                  }),
+                  onTap: () => context.push('/notifications'),
+                ),
+                Divider(height: 1, color: borderClr),
+                ListTile(
+                  leading: Icon(Icons.location_on_outlined, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron),
+                  title: Text('Saved Addresses', style: TextStyle(fontWeight: FontWeight.w600, color: ink)),
+                  trailing: Builder(builder: (c) {
+                    final cnt = c.watch<CustomerPrefsProvider>().addresses.length;
+                    return Text('$cnt saved', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: muted));
+                  }),
+                  onTap: () => _showAddressesSheet(context),
+                ),
+                Divider(height: 1, color: borderClr),
+                ListTile(
+                  leading: Icon(Icons.favorite_outline_rounded, color: isDark ? AppTheme.darkPrimary : AppTheme.saffron),
+                  title: Text('Favorite Dishes', style: TextStyle(fontWeight: FontWeight.w600, color: ink)),
+                  trailing: Builder(builder: (c) {
+                    final favs = c.watch<CustomerPrefsProvider>().favoriteIds.length;
+                    return Text('$favs saved', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: muted));
+                  }),
+                  onTap: () => context.go('/'),
                 ),
                 Divider(height: 1, color: borderClr),
                 ListTile(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -7,8 +8,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/customer_prefs_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/orders_provider.dart';
+import '../../services/extra_services.dart';
 import '../../services/order_service.dart';
 import '../../widgets/common/order_pathway_stepper.dart';
 import '../../widgets/common/state_views.dart';
@@ -24,6 +27,7 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _notesCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
+  final _areaCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _tableCtrl = TextEditingController();
   final _cardHolderCtrl = TextEditingController();
@@ -32,6 +36,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _cardCvvCtrl = TextEditingController();
   String _payment = 'Cash_On_Pickup';
   String _onlineMethod = 'safepay'; // 'safepay' | 'card'
+  double? _gpsLat;
+  double? _gpsLng;
+  bool _locating = false;
   bool _submitting = false;
 
   @override
@@ -39,15 +46,110 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.initState();
     final cart = context.read<CartProvider>();
     final user = context.read<AuthProvider>().user;
+    final defaultAddr = context.read<CustomerPrefsProvider>().defaultAddress;
     _notesCtrl.text = cart.orderNotes;
     _tableCtrl.text = cart.tableNumber ?? '';
     _phoneCtrl.text = user?.phone ?? '';
+    if (defaultAddr != null) {
+      _addressCtrl.text = defaultAddr.addressText;
+      _areaCtrl.text = defaultAddr.areaLabel ?? '';
+      _gpsLat = defaultAddr.lat;
+      _gpsLng = defaultAddr.lng;
+    }
+  }
+
+  Future<void> _detectCurrentLocation() async {
+    setState(() => _locating = true);
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        throw Exception('Please turn on GPS / Location Services on your phone.');
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        throw Exception('Location permission denied. You can still type your address manually.');
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _gpsLat = pos.latitude;
+        _gpsLng = pos.longitude;
+        if (_areaCtrl.text.trim().isEmpty) {
+          _areaCtrl.text = 'GPS Pin (${pos.latitude.toStringAsFixed(3)}, ${pos.longitude.toStringAsFixed(3)})';
+        }
+        if (_addressCtrl.text.trim().isEmpty) {
+          _addressCtrl.text = 'Current Location (${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)})';
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Location detected! Add house/street note if needed.')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _saveCurrentAddress() async {
+    final text = _addressCtrl.text.trim();
+    if (text.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter an address first before saving.')),
+      );
+      return;
+    }
+    final labelCtrl = TextEditingController(text: 'Home');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save Address'),
+        content: TextField(
+          controller: labelCtrl,
+          decoration: const InputDecoration(labelText: 'Label (Home, Office, Hostel...)'),
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await context.read<CustomerPrefsProvider>().addAddress(
+            label: labelCtrl.text.trim().isEmpty ? 'Saved' : labelCtrl.text.trim(),
+            addressText: text,
+            areaLabel: _areaCtrl.text.trim().isEmpty ? null : _areaCtrl.text.trim(),
+            lat: _gpsLat,
+            lng: _gpsLng,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Address saved!')));
+      }
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(DioClient.extractErrorMessage(err))));
+      }
+    }
   }
 
   @override
   void dispose() {
     _notesCtrl.dispose();
     _addressCtrl.dispose();
+    _areaCtrl.dispose();
     _phoneCtrl.dispose();
     _tableCtrl.dispose();
     _cardHolderCtrl.dispose();
@@ -170,6 +272,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ? (_tableCtrl.text.trim().isNotEmpty ? _tableCtrl.text.trim() : cart.tableNumber)
           : null;
 
+      final Map<String, dynamic>? deliveryLoc = cart.orderType == 'delivery' &&
+              (_addressCtrl.text.trim().isNotEmpty || _areaCtrl.text.trim().isNotEmpty || _gpsLat != null)
+          ? <String, dynamic>{
+              if (_areaCtrl.text.trim().isNotEmpty) 'area_label': _areaCtrl.text.trim(),
+              if (_addressCtrl.text.trim().isNotEmpty) 'address_text': _addressCtrl.text.trim(),
+              if (_gpsLat != null) 'lat': _gpsLat,
+              if (_gpsLng != null) 'lng': _gpsLng,
+            }
+          : null;
+
       final order = await orderService.createOrder(
             items: cart.items,
             paymentStatus: _payment,
@@ -178,6 +290,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             qrToken: cart.qrToken,
             voucherCode: cart.appliedVoucher?.code,
             notes: combinedNotes,
+            deliveryLocation: deliveryLoc,
           );
       cart.clear();
       if (mounted) {
@@ -207,7 +320,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return Scaffold(
         appBar: AppBar(title: Text(s.checkout)),
         body: EmptyStateView(
-          icon: Icons.shopping_bag_outlined,
+          icon: Icons.shopping_cart_outlined,
           title: s.emptyCart,
           subtitle: 'Add dishes to your cart first.',
           action: ElevatedButton(onPressed: () => context.go('/menu'), child: Text(s.navMenu)),
@@ -277,14 +390,87 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ],
                   if (cart.orderType == 'delivery') ...<Widget>[
                     const SizedBox(height: 12),
+                    Builder(builder: (ctx) {
+                      final saved = ctx.watch<CustomerPrefsProvider>().addresses;
+                      if (saved.isEmpty) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: saved
+                              .map(
+                                (SavedAddressModel a) => ActionChip(
+                                  avatar: const Icon(Icons.bookmark_rounded, size: 15, color: AppTheme.saffron),
+                                  label: Text(a.label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                  onPressed: () {
+                                    setState(() {
+                                      _addressCtrl.text = a.addressText;
+                                      _areaCtrl.text = a.areaLabel ?? '';
+                                      _gpsLat = a.lat;
+                                      _gpsLng = a.lng;
+                                    });
+                                  },
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      );
+                    }),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _locating ? null : _detectCurrentLocation,
+                            icon: Icon(_locating ? Icons.hourglass_top_rounded : Icons.my_location_rounded, size: 16),
+                            label: Text(_locating ? 'Locating...' : 'Use Current Location', style: const TextStyle(fontSize: 12)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.outlined(
+                          tooltip: 'Save this address',
+                          onPressed: _saveCurrentAddress,
+                          icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _areaCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Area / Sector / Zone (e.g. F-10, G-11)',
+                        prefixIcon: Icon(Icons.map_outlined, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: _addressCtrl,
                       maxLines: 2,
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
                         labelText: 'Delivery Address',
-                        hintText: 'House / Street / Sector (e.g. F-10/3, Islamabad)',
+                        hintText: 'House / Street / Apartment details',
                         prefixIcon: Icon(Icons.location_on_outlined, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: AppTheme.herbSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        children: <Widget>[
+                          Icon(Icons.schedule_rounded, size: 17, color: AppTheme.herb),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Estimated Delivery: ~30–35 min*\n*Times may fluctuate slightly due to kitchen load, weather & traffic.',
+                              style: TextStyle(fontSize: 11, color: AppTheme.espresso, height: 1.3),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

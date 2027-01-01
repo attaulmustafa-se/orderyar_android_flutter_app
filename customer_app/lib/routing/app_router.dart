@@ -13,6 +13,7 @@ import '../screens/customer/checkout_screen.dart';
 import '../screens/customer/food_detail_screen.dart';
 import '../screens/customer/home_screen.dart';
 import '../screens/customer/menu_screen.dart';
+import '../screens/customer/notifications_screen.dart';
 import '../screens/customer/onboarding_screen.dart';
 import '../screens/customer/order_confirmation_screen.dart';
 import '../screens/customer/orders_screen.dart';
@@ -50,6 +51,7 @@ GoRouter createAppRouter(AuthProvider authProvider) {
       ),
       GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
       GoRoute(path: '/checkout', builder: (_, _) => const CheckoutScreen()),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(
         path: '/order-confirmation',
         builder: (_, state) => OrderConfirmationScreen(

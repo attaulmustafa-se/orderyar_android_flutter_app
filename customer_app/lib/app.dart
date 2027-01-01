@@ -8,6 +8,7 @@ import 'core/network/dio_client.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/customer_prefs_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/menu_provider.dart';
 import 'providers/orders_provider.dart';
@@ -18,6 +19,7 @@ import 'services/api_service.dart';
 import 'services/auth_service.dart';
 import 'services/banner_service.dart';
 import 'services/deal_service.dart';
+import 'services/extra_services.dart';
 import 'services/feature_services.dart';
 import 'services/menu_service.dart';
 import 'services/order_service.dart';
@@ -43,7 +45,11 @@ class _OrderyarAppState extends State<OrderyarApp> {
   late final FeedbackService _feedbackService;
   late final BannerService _bannerService;
   late final DealService _dealService;
+  late final PromoVideoService _promoVideoService;
+  late final NotificationService _notificationService;
+  late final CustomerPrefsService _prefsService;
   late final AuthProvider _authProvider;
+  late final CustomerPrefsProvider _prefsProvider;
   late final CartProvider _cartProvider;
   late final OrdersProvider _ordersProvider;
   late final LocaleProvider _localeProvider;
@@ -57,6 +63,7 @@ class _OrderyarAppState extends State<OrderyarApp> {
       onUnauthorized: () {
         _authProvider.handleUnauthorized();
         _ordersProvider.clear();
+        _prefsProvider.clear();
       },
     );
     _apiService = ApiService(_dioClient);
@@ -70,7 +77,21 @@ class _OrderyarAppState extends State<OrderyarApp> {
     _feedbackService = FeedbackService(_dioClient);
     _bannerService = BannerService(_dioClient);
     _dealService = DealService(_dioClient);
+    _promoVideoService = PromoVideoService(_dioClient);
+    _notificationService = NotificationService(_dioClient);
+    _prefsService = CustomerPrefsService(_dioClient);
     _authProvider = AuthProvider(_authService, _dioClient);
+    _prefsProvider = CustomerPrefsProvider(
+      prefsService: _prefsService,
+      notificationService: _notificationService,
+    );
+    _authProvider.addListener(() {
+      if (_authProvider.isAuthenticated) {
+        _prefsProvider.syncAll();
+      } else {
+        _prefsProvider.clear();
+      }
+    });
     _cartProvider = CartProvider();
     _ordersProvider = OrdersProvider(_orderService);
     _localeProvider = LocaleProvider(_dioClient);
@@ -98,7 +119,11 @@ class _OrderyarAppState extends State<OrderyarApp> {
         Provider<FeedbackService>.value(value: _feedbackService),
         Provider<BannerService>.value(value: _bannerService),
         Provider<DealService>.value(value: _dealService),
+        Provider<PromoVideoService>.value(value: _promoVideoService),
+        Provider<NotificationService>.value(value: _notificationService),
+        Provider<CustomerPrefsService>.value(value: _prefsService),
         ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
+        ChangeNotifierProvider<CustomerPrefsProvider>.value(value: _prefsProvider),
         ChangeNotifierProvider<CartProvider>.value(value: _cartProvider),
         ChangeNotifierProvider<OrdersProvider>.value(value: _ordersProvider),
         ChangeNotifierProvider<LocaleProvider>.value(value: _localeProvider),

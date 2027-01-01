@@ -6,7 +6,9 @@ import '../../core/network/dio_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/menu_item.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/customer_prefs_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../services/menu_service.dart';
 import '../../services/order_service.dart';
@@ -175,6 +177,41 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                 ),
               ),
             ),
+            actions: <Widget>[
+              Builder(builder: (ctx) {
+                final prefs = ctx.watch<CustomerPrefsProvider>();
+                final isFav = prefs.isFavorite(item.id);
+                return Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () {
+                      if (!ctx.read<AuthProvider>().isAuthenticated) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          const SnackBar(content: Text('Please sign in to save favorites.')),
+                        );
+                        return;
+                      }
+                      prefs.toggleFavorite(item.id).catchError((_) => isFav);
+                    },
+                    child: Container(
+                      height: 40,
+                      width: 40,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppTheme.darkSurface : Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: AppTheme.softShadow(false),
+                      ),
+                      child: Icon(
+                        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        color: isFav ? const Color(0xFFFF4D6D) : ink,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
                 fit: StackFit.expand,

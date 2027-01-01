@@ -19,7 +19,9 @@ import '../../providers/orders_provider.dart';
 import '../../services/agent_service.dart';
 import '../../services/feature_services.dart';
 import '../../widgets/chat/order_draft_card.dart';
+import '../../widgets/common/dish_image.dart';
 import '../../widgets/common/state_views.dart';
+import '../../core/utils/formatters.dart';
 
 /// Multilingual & Voice-Enabled AI Ordering Assistant (backend Gemini tool calling).
 /// Voice transcriptions ALWAYS populate the editable input field — never auto-ordering!
@@ -71,14 +73,16 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
     }
     if (lang == 'roman_ur') {
       return const <String>[
-        'Mujhe do zinger burger chahiye, ek mein mayonnaise mat dalna, aur budget 2000 rupay hai.',
-        'Kya koi voucher ya discount available hai?',
+        'Aaj ki exclusive deals aur combo sets kya hain?',
+        'Mujhe do zinger burger chahiye, ek mein mayonnaise mat dalna, budget 2000.',
+        'Kya koi voucher ya extra toppings available hain?',
         '1000 rupay ke andar BBQ meal suggest karein.',
       ];
     }
     return const <String>[
+      'What exclusive deals and combo sets are live right now?',
       'I want two Zinger Burgers, no mayo in one, budget Rs. 2,000',
-      'What discount vouchers are available right now?',
+      'What discount vouchers & extra toppings are available?',
       'Suggest a filling meal for one person under Rs. 600',
     ];
   }
@@ -321,6 +325,14 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
           .toList();
       final rawDraft = res['draft'] as Map<String, dynamic>?;
       final parsedDraft = rawDraft != null ? OrderDraft.fromJson(rawDraft) : null;
+      final sugItems = (res['suggested_items'] as List<dynamic>? ?? const <dynamic>[])
+          .whereType<Map<String, dynamic>>()
+          .map(SuggestedItemCard.fromJson)
+          .toList();
+      final sugDeals = (res['suggested_deals'] as List<dynamic>? ?? const <dynamic>[])
+          .whereType<Map<String, dynamic>>()
+          .map(SuggestedDealCard.fromJson)
+          .toList();
 
       if (mounted) {
         setState(() {
@@ -330,6 +342,8 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
               text: reply,
               createdAt: DateTime.now(),
               toolsUsed: tools,
+              suggestedItems: sugItems,
+              suggestedDeals: sugDeals,
             ),
           );
           _activeDraft =
@@ -642,15 +656,21 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                                 final isDark = Theme.of(ctx).brightness == Brightness.dark;
                                 final displayText = msg.isUser ? msg.text : _cleanAiText(msg.text);
                                 return Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                                   decoration: BoxDecoration(
                                     color: msg.isUser
                                         ? AppTheme.saffron
-                                        : (isDark ? AppTheme.darkSurface : Colors.white),
-                                    borderRadius: BorderRadius.circular(18),
+                                        : (isDark ? const Color(0xFF2E2429) : Colors.white),
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: const Radius.circular(20),
+                                      topRight: const Radius.circular(20),
+                                      bottomLeft: Radius.circular(msg.isUser ? 20 : 6),
+                                      bottomRight: Radius.circular(msg.isUser ? 6 : 20),
+                                    ),
                                     border: msg.isUser
-                                        ? null
-                                        : Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
+                                        ? Border.all(color: AppTheme.amberWarm.withValues(alpha: 0.45))
+                                        : Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder, width: 1.2),
+                                    boxShadow: AppTheme.softShadow(isDark),
                                   ),
                                   child: Text(
                                     displayText,
@@ -658,8 +678,9 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                                       color: msg.isUser
                                           ? Colors.white
                                           : (isDark ? AppTheme.darkText : AppTheme.espresso),
-                                      fontSize: 13.5,
-                                      height: 1.45,
+                                      fontSize: 15.0,
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.48,
                                     ),
                                   ),
                                 );
@@ -703,6 +724,149 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                                   ],
                                 ),
                               ),
+                            if (!msg.isUser && msg.suggestedDeals.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: SizedBox(
+                                  height: 156,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: msg.suggestedDeals.length,
+                                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                                    itemBuilder: (ctx, i) {
+                                      final d = msg.suggestedDeals[i];
+                                      final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                                      return Container(
+                                        width: 226,
+                                        decoration: BoxDecoration(
+                                          color: isDark ? AppTheme.darkSurface : Colors.white,
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(color: AppTheme.amberWarm, width: 1.3),
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            SizedBox(
+                                              height: 76,
+                                              width: double.infinity,
+                                              child: d.imageUrl != null && d.imageUrl!.isNotEmpty
+                                                  ? DishImage(url: d.imageUrl!, fit: BoxFit.cover)
+                                                  : Image.asset('assets/posters/promo_late_night.jpg', fit: BoxFit.cover),
+                                            ),
+                                            Expanded(
+                                              child: Padding(
+                                                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: <Widget>[
+                                                    Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                                    const Spacer(),
+                                                    Row(
+                                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                      children: <Widget>[
+                                                        Text(
+                                                          AppFormatters.formatPkr(d.dealPrice),
+                                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppTheme.crimsonPrice),
+                                                        ),
+                                                        Text(
+                                                          'SAVE ${d.savingsPercent.round()}%',
+                                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppTheme.herb),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            if (!msg.isUser && msg.suggestedItems.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: SizedBox(
+                                  height: 172,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: msg.suggestedItems.length,
+                                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                                    itemBuilder: (ctx, i) {
+                                      final it = msg.suggestedItems[i];
+                                      final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                                      return InkWell(
+                                        borderRadius: BorderRadius.circular(16),
+                                        onTap: () => context.push('/menu/${it.menuItemId}'),
+                                        child: Container(
+                                          width: 172,
+                                          decoration: BoxDecoration(
+                                            color: isDark ? AppTheme.darkSurface : Colors.white,
+                                            borderRadius: BorderRadius.circular(16),
+                                            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.sandBorder),
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              SizedBox(
+                                                height: 82,
+                                                width: double.infinity,
+                                                child: DishImage(url: it.imageUrl ?? '', fit: BoxFit.cover),
+                                              ),
+                                              Expanded(
+                                                child: Padding(
+                                                  padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: <Widget>[
+                                                      Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800)),
+                                                      if (it.addonSummary != null)
+                                                        Text('+ ${it.addonSummary}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.8, color: AppTheme.muted)),
+                                                      const Spacer(),
+                                                      Row(
+                                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                        children: <Widget>[
+                                                          Text(
+                                                            AppFormatters.formatPkr(it.effectivePrice),
+                                                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.crimsonPrice),
+                                                          ),
+                                                          GestureDetector(
+                                                            onTap: () {
+                                                              final menuItems = context.read<MenuProvider>().items;
+                                                              final matched = menuItems.where((m) => m.id == it.menuItemId);
+                                                              final ok = matched.isNotEmpty
+                                                                  ? context.read<CartProvider>().addItem(matched.first)
+                                                                  : false;
+                                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                                SnackBar(
+                                                                  content: Text(ok ? 'Added ${it.name} to cart!' : 'Tap card to customize ${it.name}'),
+                                                                ),
+                                                              );
+                                                            },
+                                                            child: Container(
+                                                              padding: const EdgeInsets.all(5),
+                                                              decoration: const BoxDecoration(color: AppTheme.saffron, shape: BoxShape.circle),
+                                                              child: const Icon(Icons.add_rounded, size: 15, color: Colors.white),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -714,9 +878,16 @@ class _AssistantScreenState extends State<AssistantScreen> with SingleTickerProv
                     alignment: AlignmentDirectional.centerStart,
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        'Checking today’s fresh menu & deals...',
-                        style: TextStyle(fontSize: 12, color: AppTheme.muted, fontStyle: FontStyle.italic),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          OrderyarLogoLoader(size: 30),
+                          SizedBox(width: 8),
+                          Text(
+                            'Checking fresh menu, deals & add-ons...',
+                            style: TextStyle(fontSize: 13, color: AppTheme.muted, fontWeight: FontWeight.w600),
+                          ),
+                        ],
                       ),
                     ),
                   ),

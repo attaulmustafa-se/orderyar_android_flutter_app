@@ -152,7 +152,7 @@ class _CartScreenState extends State<CartScreen> {
       ),
       body: cart.items.isEmpty
           ? EmptyStateView(
-              icon: Icons.shopping_bag_outlined,
+              icon: Icons.shopping_cart_outlined,
               title: s.emptyCart,
               subtitle: 'Explore our charcoal BBQ, karahis, and biryanis to start your order.',
               action: ElevatedButton(
