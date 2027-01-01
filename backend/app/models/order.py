@@ -47,6 +47,17 @@ class OrderItemRequest(BaseModel):
     selected_addons: list[SelectedAddonRequest] = Field(default_factory=list, max_length=20)
 
 
+class DeliveryLocation(BaseModel):
+    """Customer delivery location snapshot used for dispatch and admin heatmap analytics."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    area_label: Optional[str] = Field(default=None, max_length=100)
+    address_text: Optional[str] = Field(default=None, max_length=350)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
+
+
 class OrderCreateRequest(BaseModel):
     """Request payload for creating an order (prices/discounts/totals never accepted from client)."""
 
@@ -60,6 +71,7 @@ class OrderCreateRequest(BaseModel):
     qr_token: Optional[str] = Field(default=None, max_length=100)
     voucher_code: Optional[str] = Field(default=None, max_length=32)
     notes: Optional[str] = Field(default=None, max_length=400)
+    delivery_location: Optional[DeliveryLocation] = None
 
 
 class OrderStatusUpdateRequest(BaseModel):
@@ -113,6 +125,8 @@ class OrderResponse(BaseModel):
     qr_token: Optional[str] = None
     cancellation_status: CancellationRequestStatus = CancellationRequestStatus.NO_REQUEST
     notes: Optional[str] = None
+    delivery_location: Optional[DeliveryLocation] = None
+    estimated_minutes: Optional[int] = Field(default=None, ge=0)
     status_history: list[OrderStatusHistoryEntry] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime

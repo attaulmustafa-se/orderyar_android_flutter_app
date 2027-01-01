@@ -30,11 +30,12 @@ def create_order(
 @router.get("/my", response_model=list[OrderResponse], status_code=status.HTTP_200_OK)
 def get_my_orders(
     limit: int = Query(default=50, ge=1, le=200),
+    search: str | None = Query(default=None, max_length=100),
     current_user: dict[str, Any] = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> list[OrderResponse]:
-    """Return orders placed by the currently authenticated customer."""
-    return order_service.get_customer_orders(current_user, limit=limit, db=db)
+    """Return orders placed by the authenticated customer (filterable by order # or item name)."""
+    return order_service.get_customer_orders(current_user, limit=limit, search=search, db=db)
 
 
 @router.get("", response_model=list[OrderResponse], status_code=status.HTTP_200_OK)

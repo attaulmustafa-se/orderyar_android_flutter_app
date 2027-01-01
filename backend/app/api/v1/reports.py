@@ -126,3 +126,59 @@ def post_analyst_chat(
         admin_user=admin_user,
         db=db,
     )
+
+
+@router.get("/delivery-heatmap", status_code=status.HTTP_200_OK)
+def get_delivery_heatmap(
+    days: int = Query(default=30, ge=1, le=365),
+    _admin: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
+) -> dict[str, Any]:
+    """Aggregate real customer delivery zones and GPS points for the Admin heatmap."""
+    from datetime import datetime, timedelta, timezone
+    from collections import Counter
+    from app.utils.constants import CollectionName
+
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    orders = list(
+        db[CollectionName.ORDERS.value].find(
+            {"created_at": {"$gte": since}},
+            {"order_type": 1, "total": 1, "delivery_location": 1, "notes": 1, "created_at": 1},
+        )
+    )
+    zone_counts: Counter[str] = Counter()
+    zone_revenue: dict[str, float] = {}
+    points: list[dict[str, Any]] = []
+    for o in orders:
+        loc = o.get("delivery_location") or {}
+        area = (loc.get("area_label") or "").strip()
+        if not area and loc.get("address_text"):
+            parts = [p.strip() for p in str(loc["address_text"]).split(",") if p.strip()]
+            area = parts[-1][:40] if parts else ""
+        if not area:
+            if o.get("order_type") == "dine_in":
+                area = "Dine-In (In-Store)"
+            elif o.get("order_type") == "takeaway":
+                area = "Takeaway Counter"
+            else:
+                area = "Unspecified Area"
+        zone_counts[area] += 1
+        zone_revenue[area] = round(zone_revenue.get(area, 0.0) + float(o.get("total", 0.0)), 2)
+        if loc.get("lat") is not None and loc.get("lng") is not None:
+            points.append({
+                "area": area,
+                "lat": float(loc["lat"]),
+                "lng": float(loc["lng"]),
+                "total": float(o.get("total", 0.0)),
+            })
+    zones = [
+        {"zone": z, "orders": cnt, "revenue": zone_revenue.get(z, 0.0)}
+        for z, cnt in zone_counts.most_common(12)
+    ]
+    return {
+        "days": days,
+        "total_orders": len(orders),
+        "gps_points_count": len(points),
+        "zones": zones,
+        "points": points[:300],
+    }

@@ -103,6 +103,8 @@ def create_order(
     table_number: str | None = None,
     qr_token: str | None = None,
     notes: str | None = None,
+    delivery_location: dict[str, Any] | None = None,
+    estimated_minutes: int | None = None,
     precomputed_bill: dict[str, Any] | None = None,
     db: Database | None = None,
 ) -> dict[str, Any]:
@@ -143,6 +145,8 @@ def create_order(
         "cancellation_status": CancellationRequestStatus.NO_REQUEST.value,
         "stock_restored": False,
         "notes": notes.strip() if notes and notes.strip() else None,
+        "delivery_location": delivery_location,
+        "estimated_minutes": estimated_minutes,
         "status_history": [
             {
                 "status": status.value if isinstance(status, OrderStatus) else status,

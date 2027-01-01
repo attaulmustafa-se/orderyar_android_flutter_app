@@ -24,6 +24,8 @@ from app.models.agent import (
     AgentMessageEntry,
     AgentSessionResponse,
     OrderDraft,
+    SuggestedDealCard,
+    SuggestedMenuItemCard,
     ToolExecutionRecord,
 )
 from app.models.order import OrderCreateRequest, OrderItemRequest
@@ -105,6 +107,10 @@ def run_agent_turn(
     contents = _extract_history_contents(session_doc.get("messages", []), message.strip())
     tools_used: list[ToolExecutionRecord] = []
     latest_draft: OrderDraft | None = None
+    suggested_items: list[SuggestedMenuItemCard] = []
+    seen_item_ids: set[str] = set()
+    suggested_deals: list[SuggestedDealCard] = []
+    seen_deal_ids: set[str] = set()
     final_reply = ""
 
     for _round in range(MAX_TOOL_ROUNDS):
@@ -161,6 +167,47 @@ def run_agent_turn(
             if saved_draft is not None:
                 latest_draft = saved_draft
 
+            # Capture structured visual cards for items & deals referenced during chat
+            if ok and tool_name == "get_menu":
+                for row in (result_payload.get("items") or [])[:8]:
+                    iid = str(row.get("item_id") or "")
+                    if iid and iid not in seen_item_ids:
+                        seen_item_ids.add(iid)
+                        groups = row.get("addon_groups") or []
+                        addon_summary = ", ".join(str(g.get("name", "")) for g in groups if g.get("name")) or None
+                        suggested_items.append(
+                            SuggestedMenuItemCard(
+                                menu_item_id=iid,
+                                name=str(row.get("name", "")),
+                                category_name=row.get("category"),
+                                price=float(row.get("price", 0)),
+                                sale_percent=float(row.get("sale_percent", 0)),
+                                effective_price=float(row.get("effective_price", row.get("price", 0))),
+                                image_url=row.get("image_url"),
+                                is_available=bool(row.get("is_available", True)),
+                                stock_quantity=int(row.get("stock_quantity", 0)),
+                                has_spice_level=bool(row.get("has_spice_level", False)),
+                                addon_summary=addon_summary,
+                            )
+                        )
+            elif ok and tool_name == "get_active_deals":
+                for d in (result_payload.get("deals") or [])[:6]:
+                    did = str(d.get("deal_id") or "")
+                    if did and did not in seen_deal_ids:
+                        seen_deal_ids.add(did)
+                        suggested_deals.append(
+                            SuggestedDealCard(
+                                deal_id=did,
+                                title=str(d.get("title", "")),
+                                description=d.get("description"),
+                                image_url=d.get("image_url"),
+                                original_price=float(d.get("original_price", 0)),
+                                deal_price=float(d.get("deal_price", 0)),
+                                savings_percent=float(d.get("savings_percent", 0)),
+                                items=list(d.get("items") or []),
+                            )
+                        )
+
             response_parts.append(
                 types.Part.from_function_response(name=tool_name, response=result_payload)
             )
@@ -200,6 +247,8 @@ def run_agent_turn(
         reply=final_reply,
         draft=active_draft,
         tools_used=tools_used,
+        suggested_items=suggested_items[:6],
+        suggested_deals=suggested_deals[:4],
         awaiting_confirmation=bool(
             active_draft
             and active_draft.status == "awaiting_confirmation"

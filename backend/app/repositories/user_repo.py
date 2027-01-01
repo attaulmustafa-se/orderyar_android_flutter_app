@@ -108,3 +108,77 @@ def update_password_hash(
         {"$set": {"password_hash": password_hash, "updated_at": utc_now()}},
     )
     return result.matched_count == 1
+
+
+def add_favorite(user_id: str, menu_item_id: str, db: Database | None = None) -> list[str]:
+    from pymongo import ReturnDocument
+
+    doc = _col(db).find_one_and_update(
+        {"_id": to_object_id(user_id, "user_id")},
+        {"$addToSet": {"favorite_item_ids": menu_item_id}, "$set": {"updated_at": utc_now()}},
+        return_document=ReturnDocument.AFTER,
+    )
+    return list(doc.get("favorite_item_ids") or []) if doc else []
+
+
+def remove_favorite(user_id: str, menu_item_id: str, db: Database | None = None) -> list[str]:
+    from pymongo import ReturnDocument
+
+    doc = _col(db).find_one_and_update(
+        {"_id": to_object_id(user_id, "user_id")},
+        {"$pull": {"favorite_item_ids": menu_item_id}, "$set": {"updated_at": utc_now()}},
+        return_document=ReturnDocument.AFTER,
+    )
+    return list(doc.get("favorite_item_ids") or []) if doc else []
+
+
+def add_saved_address(user_id: str, addr: dict[str, Any], db: Database | None = None) -> list[dict[str, Any]]:
+    from pymongo import ReturnDocument
+
+    oid = to_object_id(user_id, "user_id")
+    existing = _col(db).find_one({"_id": oid}, {"saved_addresses": 1}) or {}
+    current = list(existing.get("saved_addresses") or [])
+    if addr.get("is_default") or not current:
+        for c in current:
+            c["is_default"] = False
+        addr["is_default"] = True
+    current.append(addr)
+    doc = _col(db).find_one_and_update(
+        {"_id": oid},
+        {"$set": {"saved_addresses": current, "updated_at": utc_now()}},
+        return_document=ReturnDocument.AFTER,
+    )
+    return list(doc.get("saved_addresses") or []) if doc else []
+
+
+def delete_saved_address(user_id: str, address_id: str, db: Database | None = None) -> list[dict[str, Any]]:
+    from pymongo import ReturnDocument
+
+    oid = to_object_id(user_id, "user_id")
+    existing = _col(db).find_one({"_id": oid}, {"saved_addresses": 1}) or {}
+    remaining = [a for a in (existing.get("saved_addresses") or []) if a.get("id") != address_id]
+    if remaining and not any(a.get("is_default") for a in remaining):
+        remaining[0]["is_default"] = True
+    doc = _col(db).find_one_and_update(
+        {"_id": oid},
+        {"$set": {"saved_addresses": remaining, "updated_at": utc_now()}},
+        return_document=ReturnDocument.AFTER,
+    )
+    return list(doc.get("saved_addresses") or []) if doc else []
+
+
+def set_default_saved_address(user_id: str, address_id: str, db: Database | None = None) -> list[dict[str, Any]]:
+    from pymongo import ReturnDocument
+
+    oid = to_object_id(user_id, "user_id")
+    existing = _col(db).find_one({"_id": oid}, {"saved_addresses": 1}) or {}
+    updated = []
+    for a in existing.get("saved_addresses") or []:
+        a["is_default"] = a.get("id") == address_id
+        updated.append(a)
+    doc = _col(db).find_one_and_update(
+        {"_id": oid},
+        {"$set": {"saved_addresses": updated, "updated_at": utc_now()}},
+        return_document=ReturnDocument.AFTER,
+    )
+    return list(doc.get("saved_addresses") or []) if doc else []

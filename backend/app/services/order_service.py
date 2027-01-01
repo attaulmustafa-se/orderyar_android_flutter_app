@@ -12,6 +12,7 @@ from pymongo.database import Database
 from app.core.config import settings
 from app.core.security import AuthorizationError
 from app.models.order import (
+    DeliveryLocation,
     OrderCreateRequest,
     OrderCustomerSnapshot,
     OrderItemSnapshot,
@@ -20,7 +21,7 @@ from app.models.order import (
     OrderStatusUpdateRequest,
 )
 from app.repositories import inventory_repo, menu_repo, order_repo, voucher_repo
-from app.services import audit_service, billing_service, qr_service, voucher_service
+from app.services import audit_service, billing_service, notification_service, qr_service, voucher_service
 from app.utils.constants import (
     CancellationRequestStatus,
     OrderSource,
@@ -69,6 +70,8 @@ def to_order_response(doc: dict[str, Any]) -> OrderResponse:
         qr_token=doc.get("qr_token"),
         cancellation_status=CancellationRequestStatus(raw_cancel_status),
         notes=doc.get("notes"),
+        delivery_location=DeliveryLocation(**doc["delivery_location"]) if doc.get("delivery_location") else None,
+        estimated_minutes=doc.get("estimated_minutes"),
         status_history=[
             OrderStatusHistoryEntry(
                 status=OrderStatus(entry["status"]),
@@ -141,12 +144,17 @@ def create_order(
             resolved_source = OrderSource.QR
 
     # 2. Verify every item exists and is currently marked available in MongoDB
+    max_prep = 12
     for entry in consolidated:
         live = menu_repo.get_live_price_and_stock(entry["menu_item_id"], db=db)
         if live is None:
             raise NotFoundError(f"Menu item '{entry['menu_item_id']}' not found.")
         if not bool(live.get("is_available", False)):
             raise ConflictError(f"Menu item '{live['name']}' is currently unavailable.")
+        max_prep = max(max_prep, int(live.get("prep_time_minutes") or 12))
+    # Estimated total minutes (prep + dispatch buffer for delivery)
+    eta_minutes = max_prep + (18 if resolved_order_type == OrderType.DELIVERY else 6 if resolved_order_type == OrderType.DINE_IN else 4)
+    loc_dict = payload.delivery_location.model_dump() if payload.delivery_location else None
 
     # 3. Validate optional voucher against base live subtotal
     voucher_doc: dict[str, Any] | None = None
@@ -215,6 +223,8 @@ def create_order(
             table_number=resolved_table_number,
             qr_token=resolved_qr_token,
             notes=payload.notes,
+            delivery_location=loc_dict,
+            estimated_minutes=eta_minutes,
             precomputed_bill=bill,
             db=db,
         )
@@ -268,15 +278,31 @@ def create_order(
         },
         db=db,
     )
+    notification_service.notify_order_event(
+        user_id=current_user.get("_id"),
+        order_number=order_number,
+        status_value=OrderStatus.PENDING.value,
+        total_pkr=float(doc["total"]),
+        db=db,
+    )
     return to_order_response(doc)
 
 
 def get_customer_orders(
     current_user: dict[str, Any],
     limit: int = 50,
+    search: str | None = None,
     db: Database | None = None,
 ) -> list[OrderResponse]:
     docs = order_repo.list_orders(customer_id=current_user["_id"], limit=limit, db=db)
+    if search and search.strip():
+        q = search.strip().lower()
+        docs = [
+            d for d in docs
+            if q in str(d.get("order_number", "")).lower()
+            or any(q in str(it.get("name", "")).lower() for it in (d.get("items") or []))
+            or q in str(d.get("status", "")).lower()
+        ]
     return [to_order_response(doc) for doc in docs]
 
 
@@ -360,6 +386,13 @@ def update_order_status(
         entity_type="order",
         entity_id=existing["order_number"],
         details={"from_status": current_status.value, "to_status": target_status.value},
+        db=db,
+    )
+    notification_service.notify_order_event(
+        user_id=existing.get("customer_id"),
+        order_number=existing["order_number"],
+        status_value=target_status.value,
+        total_pkr=float(existing.get("total", 0.0)),
         db=db,
     )
     return to_order_response(updated)

@@ -685,6 +685,23 @@ def create_indexes(db: Database) -> None:
         name="idx_deals_active_order",
     )
 
+    # report_history
+    rep_hist = db[CollectionName.REPORT_HISTORY.value]
+    rep_hist.create_index([("created_at", DESCENDING)], name="idx_report_history_created")
+
+    # admin_report_chats
+    rep_chats = db[CollectionName.ADMIN_REPORT_CHATS.value]
+    rep_chats.create_index([("session_id", ASCENDING)], name="idx_report_chats_session")
+
+    # promo_videos
+    pv_col = db[CollectionName.PROMO_VIDEOS.value]
+    pv_col.create_index([("slot", ASCENDING)], unique=True, name="uniq_promo_video_slot")
+
+    # notifications
+    notif_col = db[CollectionName.NOTIFICATIONS.value]
+    notif_col.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)], name="idx_notif_user_created")
+    notif_col.create_index([("user_id", ASCENDING), ("is_read", ASCENDING)], name="idx_notif_user_read")
+
 
 def init_database(db: Database | None = None) -> None:
     """Ensure all Orderyar collections, validators, and indexes exist."""

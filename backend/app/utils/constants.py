@@ -23,6 +23,8 @@ class CollectionName(str, Enum):
     DEALS = "deals"
     REPORT_HISTORY = "report_history"
     ADMIN_REPORT_CHATS = "admin_report_chats"
+    PROMO_VIDEOS = "promo_videos"
+    NOTIFICATIONS = "notifications"
 
 
 class UserRole(str, Enum):

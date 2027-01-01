@@ -66,6 +66,7 @@ def test_role_scoped_tool_declarations() -> None:
         "get_menu",
         "check_stock",
         "get_available_vouchers",
+        "get_active_deals",
         "calculate_bill",
         "create_order",
         "get_order_status",

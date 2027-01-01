@@ -31,6 +31,7 @@ from app.models.agent import (
     CreateOrderArgs,
     DraftAlternative,
     DraftOrderItem,
+    GetActiveDealsArgs,
     GetAvailableVouchersArgs,
     GetMenuArgs,
     GetOrderStatusArgs,
@@ -42,6 +43,7 @@ from app.models.order import OrderCreateRequest, OrderItemRequest, OrderStatusUp
 from app.repositories import agent_session_repo, menu_repo, order_repo
 from app.services import (
     billing_service,
+    deal_service,
     inventory_service,
     menu_service,
     order_service,
@@ -116,6 +118,14 @@ def _build_declarations(include_admin: bool = False) -> list[types.FunctionDecla
             description=(
                 "Retrieve currently active, non-expired discount vouchers from MongoDB "
                 "so you can explain eligible deals accurately."
+            ),
+            parameters=types.Schema(type=types.Type.OBJECT, properties={}),
+        ),
+        types.FunctionDeclaration(
+            name="get_active_deals",
+            description=(
+                "Retrieve all active exclusive combo/bundle deals created by the restaurant "
+                "admin (items paired together, quantities, original PKR price, deal price, savings %)."
             ),
             parameters=types.Schema(type=types.Type.OBJECT, properties={}),
         ),
@@ -356,8 +366,19 @@ def _tool_get_menu(args: GetMenuArgs, db: Database) -> dict[str, Any]:
                 "category": item.category_name,
                 "description": item.description,
                 "price": item.price,
+                "sale_percent": getattr(item, "sale_percent", 0),
+                "effective_price": getattr(item, "effective_price", item.price),
+                "image_url": item.image_url,
                 "is_available": item.is_available,
                 "stock_quantity": item.stock_quantity,
+                "has_spice_level": bool(getattr(item, "has_spice_level", False)),
+                "addon_groups": [
+                    {
+                        "name": g.name,
+                        "options": [{"name": o.name, "extra_price": o.extra_price} for o in g.options],
+                    }
+                    for g in (getattr(item, "addon_groups", None) or [])
+                ],
                 "tags": item.tags,
             }
             for item in items
@@ -386,6 +407,27 @@ def _tool_get_available_vouchers(db: Database) -> dict[str, Any]:
                 "expiry_date": v.expiry_date.isoformat() if v.expiry_date else None,
             }
             for v in vouchers
+        ],
+    }
+
+
+def _tool_get_active_deals(db: Database) -> dict[str, Any]:
+    deals = deal_service.list_deals(active_only=True, db=db)
+    return {
+        "currency": settings.default_currency,
+        "count": len(deals),
+        "deals": [
+            {
+                "deal_id": d.id,
+                "title": d.title,
+                "description": d.description,
+                "image_url": d.image_url,
+                "original_price": d.original_price,
+                "deal_price": d.deal_price,
+                "savings_percent": d.savings_percent,
+                "items": [i.model_dump() for i in d.items],
+            }
+            for d in deals
         ],
     }
 
@@ -660,6 +702,10 @@ def execute_tool_call(
         if tool_name == "get_available_vouchers":
             GetAvailableVouchersArgs.model_validate(raw_args)
             return _tool_get_available_vouchers(db), None, True
+
+        if tool_name == "get_active_deals":
+            GetActiveDealsArgs.model_validate(raw_args)
+            return _tool_get_active_deals(db), None, True
 
         if tool_name == "calculate_bill":
             args = CalculateBillArgs.model_validate(raw_args)

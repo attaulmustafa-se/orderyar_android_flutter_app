@@ -72,3 +72,20 @@ def delete_menu_model(
 ) -> dict[str, str]:
     """Delete an uploaded 3D dish model record and its local file (admin only)."""
     return upload_service.delete_menu_model(model_id, db=db, actor=_admin)
+
+
+@router.post("/admin/uploads/promo-video", status_code=status.HTTP_201_CREATED)
+async def upload_promo_video(
+    request: Request,
+    file: UploadFile = File(...),
+    admin_user: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
+) -> dict[str, Any]:
+    """Validate and upload a homepage promo video (MP4/WebM, max 10 MB on Cloudinary free tier)."""
+    base_url = str(request.base_url).rstrip("/")
+    return await upload_service.upload_promo_video(
+        file,
+        admin_user=admin_user,
+        request_base_url=base_url,
+        db=db,
+    )

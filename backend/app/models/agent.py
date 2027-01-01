@@ -150,6 +150,35 @@ class AgentMessageEntry(BaseModel):
     tools_used: list[ToolExecutionRecord] = Field(default_factory=list)
 
 
+class SuggestedMenuItemCard(BaseModel):
+    """Compact visual item card returned inside AI chat replies."""
+
+    menu_item_id: str
+    name: str
+    category_name: Optional[str] = None
+    price: float = Field(..., ge=0)
+    sale_percent: float = 0.0
+    effective_price: float = Field(..., ge=0)
+    image_url: Optional[str] = None
+    is_available: bool = True
+    stock_quantity: int = 0
+    has_spice_level: bool = False
+    addon_summary: Optional[str] = None
+
+
+class SuggestedDealCard(BaseModel):
+    """Compact visual combo deal card returned inside AI chat replies."""
+
+    deal_id: str
+    title: str
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+    original_price: float = Field(..., ge=0)
+    deal_price: float = Field(..., ge=0)
+    savings_percent: float = 0.0
+    items: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class AgentChatResponse(BaseModel):
     """Response returned by POST /api/v1/agent/chat."""
 
@@ -157,6 +186,8 @@ class AgentChatResponse(BaseModel):
     reply: str
     draft: Optional[OrderDraft] = None
     tools_used: list[ToolExecutionRecord] = Field(default_factory=list)
+    suggested_items: list[SuggestedMenuItemCard] = Field(default_factory=list)
+    suggested_deals: list[SuggestedDealCard] = Field(default_factory=list)
     awaiting_confirmation: bool = False
 
 
@@ -231,6 +262,10 @@ class GetOrderStatusArgs(BaseModel):
 
 
 class GetAvailableVouchersArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class GetActiveDealsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 

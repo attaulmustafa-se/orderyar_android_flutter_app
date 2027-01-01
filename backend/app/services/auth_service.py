@@ -32,6 +32,8 @@ def to_user_response(doc: dict[str, Any]) -> UserResponse:
         role=UserRole(doc["role"]),
         preferred_language=lang,
         is_active=bool(doc.get("is_active", True)),
+        favorite_item_ids=[str(x) for x in (doc.get("favorite_item_ids") or [])],
+        saved_addresses=list(doc.get("saved_addresses") or []),
         created_at=doc["created_at"],
         updated_at=doc["updated_at"],
     )

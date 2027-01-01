@@ -47,9 +47,32 @@ class UserDocument(UserBase):
     updated_at: datetime
 
 
+class SavedAddress(BaseModel):
+    """Customer saved delivery address (multiple addresses supported)."""
+
+    id: str
+    label: str = Field(..., min_length=1, max_length=40)
+    address_text: str = Field(..., min_length=3, max_length=300)
+    area_label: Optional[str] = Field(default=None, max_length=100)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    is_default: bool = False
+
+
+class SavedAddressCreate(BaseModel):
+    label: str = Field(..., min_length=1, max_length=40)
+    address_text: str = Field(..., min_length=3, max_length=300)
+    area_label: Optional[str] = Field(default=None, max_length=100)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    is_default: bool = False
+
+
 class UserResponse(UserBase):
     """Public-safe user representation."""
 
     id: str
+    favorite_item_ids: list[str] = Field(default_factory=list)
+    saved_addresses: list[SavedAddress] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime

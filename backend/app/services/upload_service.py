@@ -392,3 +392,59 @@ def delete_menu_model(
     )
     return {"message": f"3D model '{deleted['filename']}' deleted.", "id": str(deleted["_id"])}
 
+
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov"}
+MAX_VIDEO_SIZE_BYTES = 10 * 1024 * 1024
+
+
+async def upload_promo_video(
+    file: UploadFile,
+    *,
+    admin_user: dict[str, Any],
+    request_base_url: str = "",
+    db: Database | None = None,
+) -> dict[str, Any]:
+    """Validate and store a homepage promo video (Cloudinary video resource or local disk)."""
+    original_name = Path(file.filename or "promo.mp4").name
+    ext = Path(original_name).suffix.lower()
+    if ext not in ALLOWED_VIDEO_EXTENSIONS:
+        raise ValidationError("Only .mp4, .webm, and .mov videos are supported.")
+    data = await file.read()
+    if not data:
+        raise ValidationError("Uploaded video file is empty.")
+    if len(data) > MAX_VIDEO_SIZE_BYTES:
+        mb = len(data) / (1024 * 1024)
+        raise ValidationError(
+            f"Video is {mb:.1f} MB (max 10 MB for fast mobile streaming & Cloudinary free plan). "
+            "Compress it or paste a direct HTTPS MP4 URL."
+        )
+    unique_filename = f"{uuid.uuid4().hex}{ext}"
+    if settings.cloudinary_enabled:
+        backend = CloudinaryStorageBackend(resource_type="video", subfolder="videos")
+        url = backend.save(unique_filename, data)
+        storage_name = "cloudinary"
+    else:
+        vid_dir = (Path(settings.upload_dir) / "videos").resolve()
+        vid_dir.mkdir(parents=True, exist_ok=True)
+        target = (vid_dir / unique_filename).resolve()
+        target.write_bytes(data)
+        base = (settings.public_base_url or request_base_url).rstrip("/")
+        url = f"{base}/uploads/videos/{unique_filename}" if base else f"/uploads/videos/{unique_filename}"
+        storage_name = "local_videos"
+    audit_service.log_event(
+        module="uploads",
+        action="upload.video_added",
+        summary=f"Uploaded homepage promo video '{original_name[:80]}' ({storage_name})",
+        actor=admin_user,
+        entity_type="upload_video",
+        entity_id=unique_filename,
+        details={"storage": storage_name, "size_bytes": len(data)},
+        db=db,
+    )
+    return {
+        "video_url": url,
+        "filename": unique_filename,
+        "size_bytes": len(data),
+        "storage_backend": storage_name,
+    }
+
