@@ -108,9 +108,11 @@ class CloudinaryStorageBackend(ImageStorageBackend):
 
     def save(self, filename: str, data: bytes) -> str:
         uploader = self._configure()
+        stream = io.BytesIO(data)
+        stream.name = filename
         try:
             result = uploader.upload(
-                io.BytesIO(data),
+                stream,
                 public_id=self._public_id(filename),
                 resource_type=self.resource_type,
                 overwrite=True,
@@ -118,12 +120,20 @@ class CloudinaryStorageBackend(ImageStorageBackend):
             )
         except Exception as exc:
             err_name = type(exc).__name__
+            detail = str(exc).strip()
             if err_name == "AuthorizationRequired":
                 raise ValidationError(
                     "Cloudinary authentication failed (AuthorizationRequired). "
                     "Check CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Railway Variables and redeploy."
                 ) from exc
-            raise ValidationError(f"Cloudinary upload failed: {err_name}") from exc
+            if "file size too large" in detail.lower():
+                mb = len(data) / (1024 * 1024)
+                raise ValidationError(
+                    f"File is {mb:.1f} MB — Cloudinary's free plan limits uploads to 10 MB max. "
+                    "Please compress the .glb model under 10 MB or paste a direct HTTPS URL."
+                ) from exc
+            suffix = f" ({detail[:220]})" if detail else ""
+            raise ValidationError(f"Cloudinary upload failed: {err_name}{suffix}") from exc
         url = result.get("secure_url") or result.get("url")
         if not url:
             raise ValidationError("Cloudinary upload did not return a secure URL.")
@@ -265,11 +275,12 @@ def delete_menu_image(
 
 
 # ---------------------------------------------------------------------------
-# Optional 3D / AR Dish Model Uploads (.glb / .gltf, max 15 MB)
+# Optional 3D / AR Dish Model Uploads (.glb / .gltf, max 10 MB on Cloudinary free tier)
 # ---------------------------------------------------------------------------
 
 ALLOWED_MODEL_EXTENSIONS = {".glb", ".gltf"}
 MAX_MODEL_SIZE_BYTES = 15 * 1024 * 1024
+CLOUDINARY_FREE_MAX_RAW_BYTES = 10 * 1024 * 1024
 
 
 async def upload_menu_model(
@@ -310,6 +321,12 @@ async def upload_menu_model(
     unique_filename = f"{uuid.uuid4().hex}{ext}"
     cloud_models = get_model_storage_backend()
     if cloud_models is not None:
+        if len(data) > CLOUDINARY_FREE_MAX_RAW_BYTES:
+            mb = len(data) / (1024 * 1024)
+            raise ValidationError(
+                f"This 3D model is {mb:.1f} MB, which exceeds Cloudinary Free Tier's 10 MB limit. "
+                "Please use a .glb model under 10 MB (e.g., compressed with gltf.report) or paste a direct HTTPS URL."
+            )
         relative_url = cloud_models.save(unique_filename, data)
         backend_name = cloud_models.name
     else:
