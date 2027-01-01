@@ -116,38 +116,45 @@ class AppShell extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Raised circular Orderyar AI Mascot button with gold halo
+                // Raised circular Orderyar AI Mascot button with smooth active zoom
                 Positioned(
                   top: 0,
                   child: GestureDetector(
                     onTap: () => onTap(2),
-                    child: Container(
-                      height: 64,
-                      width: 64,
-                      padding: const EdgeInsets.all(2.5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: <Color>[AppTheme.amberWarm, AppTheme.saffron],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border.all(color: ringBg, width: 3.5),
-                        boxShadow: <BoxShadow>[
-                          BoxShadow(
-                            color: AppTheme.saffron.withValues(alpha: current == 2 ? 0.58 : 0.36),
-                            blurRadius: current == 2 ? 20 : 12,
-                            offset: const Offset(0, 5),
+                    child: AnimatedScale(
+                      scale: current == 2 ? 1.12 : 1.0,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutBack,
+                      child: Container(
+                        height: 64,
+                        width: 64,
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: current == 2
+                                ? const <Color>[AppTheme.amberWarm, Color(0xFF8C2643)]
+                                : const <Color>[AppTheme.amberWarm, AppTheme.saffron],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/orderyar_mascot.jpg',
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            color: AppTheme.saffron,
-                            child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 26),
+                          border: Border.all(color: ringBg, width: 3.5),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: AppTheme.saffron.withValues(alpha: current == 2 ? 0.52 : 0.28),
+                              blurRadius: current == 2 ? 18 : 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/images/orderyar_mascot.jpg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              color: AppTheme.saffron,
+                              child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 26),
+                            ),
                           ),
                         ),
                       ),
@@ -191,34 +198,45 @@ class _NavSlot extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: selected ? activePillBg : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  selected ? activeIcon : icon,
-                  color: selected ? activeColor : inactiveColor,
-                  size: 22,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          child: AnimatedScale(
+            scale: selected ? 1.14 : 1.0,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutBack,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.symmetric(
+                horizontal: selected ? 11 : 8,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? activePillBg : Colors.transparent,
+                borderRadius: BorderRadius.circular(18),
+                border: selected
+                    ? Border.all(color: AppTheme.amberWarm.withValues(alpha: 0.45), width: 1)
+                    : null,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    selected ? activeIcon : icon,
                     color: selected ? activeColor : inactiveColor,
+                    size: selected ? 23 : 21,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: selected ? 10.8 : 10.0,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? activeColor : inactiveColor,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

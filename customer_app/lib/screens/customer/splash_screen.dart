@@ -98,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         body: SafeArea(
           child: Stack(
             children: <Widget>[
-              // Subtle refined editorial double corner rule
+              // Subtle refined editorial double corner rule & warm expanding crest halo (zero neon)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Padding(
@@ -107,12 +107,35 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(28),
                         border: Border.all(
-                          color: AppTheme.saffron.withValues(alpha: 0.14),
+                          color: AppTheme.saffron.withValues(alpha: 0.16),
                           width: 1,
                         ),
                       ),
                     ),
                   ),
+                ),
+              ),
+              Center(
+                child: AnimatedBuilder(
+                  animation: _progress,
+                  builder: (_, _) {
+                    final rScale = 0.72 + (_progress.value * 0.65);
+                    final rAlpha = (1.0 - _progress.value) * 0.18;
+                    return Transform.scale(
+                      scale: rScale,
+                      child: Container(
+                        width: 240,
+                        height: 240,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppTheme.amberWarm.withValues(alpha: rAlpha.clamp(0.0, 0.2)),
+                            width: 1.4,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               Center(
@@ -126,27 +149,29 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         child: ScaleTransition(
                           scale: _scaleIn,
                           child: Container(
-                            height: 112,
-                            width: 112,
+                            height: 118,
+                            width: 118,
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppTheme.saffron,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppTheme.amberWarm.withValues(alpha: 0.65),
-                                width: 1.5,
+                                color: AppTheme.amberWarm,
+                                width: 2.0,
                               ),
                               boxShadow: <BoxShadow>[
                                 BoxShadow(
-                                  color: AppTheme.saffron.withValues(alpha: 0.10),
-                                  blurRadius: 28,
+                                  color: AppTheme.espresso.withValues(alpha: 0.14),
+                                  blurRadius: 24,
                                   offset: const Offset(0, 12),
                                 ),
                               ],
                             ),
-                            child: Image.asset(
-                              'assets/images/orderyar_logo.png',
-                              fit: BoxFit.contain,
+                            child: ClipOval(
+                              child: Image.asset(
+                                'assets/images/orderyar_logo.png',
+                                fit: BoxFit.contain,
+                              ),
                             ),
                           ),
                         ),

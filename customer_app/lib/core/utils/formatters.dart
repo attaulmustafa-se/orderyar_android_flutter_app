@@ -12,4 +12,8 @@ class AppFormatters {
     final isWhole = value == value.roundToDouble();
     return 'Rs. ${isWhole ? _pkrWhole.format(value) : _pkrDecimal.format(value)}';
   }
+
+  static final DateFormat _dateTime = DateFormat('d MMM, h:mm a');
+
+  static String formatDateTime(DateTime dt) => _dateTime.format(dt.toLocal());
 }
